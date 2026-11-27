@@ -228,8 +228,12 @@ tr.open .chev{transform:rotate(90deg)}
   .modal-head .seg button{flex:1;white-space:nowrap}
   .modal-foot{border-radius:0}
   .modal-foot .btn{flex:1 1 auto}
-  .mov-body{padding:10px;gap:10px}
-  .fields{grid-template-columns:1fr 1fr;gap:10px}
+  .mov-body{padding:10px;gap:10px;grid-template-columns:minmax(0,1fr)}
+  .mov-body>*,.modal-body{min-width:0}
+  .modal{overflow-x:hidden}
+  .lines.stk>tbody>tr[data-i]>td{min-width:0}
+  .fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .field>input,.field>select{width:100%}
   .field.span2,.fields>.field[style]{grid-column:1/-1}
   .kv{grid-template-columns:1fr}
   .kv dd{margin-bottom:6px}
@@ -10783,7 +10787,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.11.26-2151';
+const APP_VERSION = '2026.11.26-2152';
 const ONLINE_APP = location.protocol === 'https:';
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let updShown = false;

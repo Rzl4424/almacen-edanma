@@ -1,6 +1,6 @@
 // Almacén EDANMA: primero busca en internet (así siempre llega la versión nueva);
 // si no hay señal, abre la última copia guardada.
-const CACHE = 'almacen-2026.11.26-2151';
+const CACHE = 'almacen-2026.11.26-2152';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
