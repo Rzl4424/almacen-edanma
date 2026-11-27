@@ -196,6 +196,17 @@ tr.open .chev{transform:rotate(90deg)}
 .xmlsum b{font-weight:600}
 .fx{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .fx .seg button{padding:4px 10px;font-size:13px}
+/* escáner */
+.code-wrap{display:flex;align-items:center;gap:4px}
+.code-wrap input{flex:1;min-width:0}
+.scan-btn{color:var(--accent);padding:5px 6px;flex:none}
+.btn.scan-q{display:inline-flex;align-items:center;gap:6px}
+.btn.scan-q svg{color:var(--accent)}
+.scanbox{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;max-height:62vh;margin:0 auto}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:scanmove 1.6s ease-in-out infinite alternate}
+@keyframes scanmove{from{top:30%}to{top:70%}}
+@media (prefers-reduced-motion: reduce){.scanline{animation:none}}
 /* aviso de versión nueva */
 .upd{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:16px;width:min(620px,94vw);background:var(--accent);color:var(--accent-ink);padding:18px 20px;border-radius:14px;border:3px solid var(--accent-ink);box-shadow:0 12px 40px rgba(0,0,0,.45);animation:upd-in .35s ease-out, upd-pulse 2.4s ease-in-out .4s infinite}
 .upd .upd-ico{flex:none;width:48px;height:48px;border-radius:50%;background:var(--accent-ink);color:var(--accent);display:grid;place-items:center;font-size:28px;font-weight:700;line-height:1}
@@ -10511,7 +10522,7 @@ function makeLocalDB() {
   }};
 }
 /* ============================ Supabase (nube) ============================ */
-const SB_TABLE = 'almacen_docs', SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const SB_TABLE = 'almacen_docs', SB_LIB = location.protocol !== 'file:' ? 'lib/supabase.js' : 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const sbConf = () => { const url = lsGet('almacen:sbUrl'), key = lsGet('almacen:sbKey'); return url && key ? {url, key} : null; };
 function loadSupabaseLib() {
   if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
@@ -10521,11 +10532,21 @@ function loadSupabaseLib() {
     s.onerror = () => rej(new Error('lib')); document.head.appendChild(s);
   });
 }
+// Sin señal: se trabaja con la última copia guardada y los cambios esperan en una cola que se sube sola al volver internet.
+const isNetErr = e => navigator.onLine === false || /fetch|network|load failed|timed? ?out|ECONN/i.test(String((e && (e.message || e.details)) || e || ''));
 function makeSupabaseDB(sb) {
-  const mem = {}, listeners = {}; let loaded = false;
-  const snap = n => { const m = mem[n] || {}; const docs = Object.keys(m).sort().map(id => ({id, exists: true, data: () => m[id]})); return {docs, size: docs.length, empty: !docs.length, metadata: {fromCache: false, hasPendingWrites: false}}; };
+  const mem = {}, listeners = {}; let loaded = false, flushing = false;
+  const QK = 'almacen:pendientes', CK = 'almacen:nubeCache';
+  let Q = []; try { Q = JSON.parse(localStorage.getItem(QK) || '[]'); } catch (e) { Q = []; }
+  const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch (e) {} };
+  let cacheT = 0;
+  const saveCache = () => { clearTimeout(cacheT); cacheT = setTimeout(() => { try { localStorage.setItem(CK, JSON.stringify(mem)); } catch (e) {} }, 400); };
+  const api = {sb, offline: false, pending: () => Q.length};
+  const snap = n => { const m = mem[n] || {}; const docs = Object.keys(m).sort().map(id => ({id, exists: true, data: () => m[id]})); return {docs, size: docs.length, empty: !docs.length, metadata: {fromCache: false, hasPendingWrites: Q.length > 0}}; };
   const emit = n => { if (loaded) (listeners[n] || []).forEach(l => l.next(snap(n))); };
   const fail = e => Object.values(listeners).flat().forEach(l => l.err && l.err(e));
+  const setOffline = v => { if (api.offline !== v) { api.offline = v; } nubeEstado(); };
+  const applyQ = () => { for (const op of Q) { mem[op.n] = mem[op.n] || {}; if (op.t === 'del') delete mem[op.n][op.id]; else mem[op.n][op.id] = op.data; } };
   async function fetchAll() {
     const fresh = {};
     for (let from = 0; ; from += 1000) {
@@ -10535,44 +10556,123 @@ function makeSupabaseDB(sb) {
       if (data.length < 1000) break;
     }
     for (const n of new Set([...Object.keys(mem), ...Object.keys(fresh)])) mem[n] = fresh[n] || {};
-    loaded = true; Object.keys(listeners).forEach(emit);
+    applyQ(); saveCache();
+    loaded = true; setOffline(false); Object.keys(listeners).forEach(emit);
+    flush();
   }
-  const refetch = () => fetchAll().catch(fail);
+  function useCache() {
+    let c = null; try { c = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) {}
+    if (!c) return false;
+    for (const n of Object.keys(c)) mem[n] = c[n];
+    applyQ(); loaded = true; Object.keys(listeners).forEach(emit);
+    return true;
+  }
+  let retryT = 0;
+  const refetch = () => fetchAll().catch(e => {
+    if (isNetErr(e)) {
+      if (!loaded && !useCache()) { fail(e); }
+      setOffline(true); clearTimeout(retryT); retryT = setTimeout(refetch, 30000);
+    } else fail(e);
+  });
   refetch();
+  function enqueue(op) {
+    const i = Q.findIndex(x => x.n === op.n && x.id === op.id);
+    if (i >= 0 && Q[i].t === 'set' && op.t === 'set') { Q[i].data = op.data; }
+    else { op.prev = op.t === 'set' ? (((mem[op.n] || {})[op.id] || {}).creadaEn ?? null) : null; Q.push(op); }
+    saveQ();
+  }
+  async function flush() {
+    if (flushing || !Q.length || navigator.onLine === false) { nubeEstado(); return; }
+    flushing = true; nubeEstado();
+    let aparte = 0, subidos = 0;
+    try {
+      while (Q.length) {
+        const op = Q[0];
+        if (op.t === 'del') {
+          const {error} = await sb.from(SB_TABLE).delete().match({coleccion: op.n, id: op.id});
+          if (error) throw error;
+        } else {
+          let id = op.id;
+          if (op.n === 'facturas') {
+            // Otro equipo pudo usar el mismo número mientras no había señal: no se pisa, se guarda aparte.
+            const {data: rows, error} = await sb.from(SB_TABLE).select('data').match({coleccion: 'facturas', id: op.id});
+            if (error) throw error;
+            const remote = rows && rows[0] && rows[0].data;
+            if (remote && (remote.creadaEn ?? null) !== op.prev && remote.creadaEn !== op.data.creadaEn) {
+              id = normId(op.id + '-' + rand()); aparte++;
+              mem.facturas = mem.facturas || {}; mem.facturas[op.id] = remote; mem.facturas[id] = op.data;
+            }
+          }
+          const {error} = await sb.from(SB_TABLE).upsert({coleccion: op.n, id, data: op.data, updated_at: new Date().toISOString()});
+          if (error) throw error;
+        }
+        Q.shift(); saveQ(); subidos++;
+      }
+    } catch (e) {
+      if (isNetErr(e)) setOffline(true);
+      else { const op = Q.shift(); saveQ(); toast('No se pudo subir un cambio guardado sin señal (' + (op && op.n) + '): ' + dbErr(e)); }
+    }
+    flushing = false;
+    if (subidos && !Q.length) {
+      toast(`Listo: se subieron ${subidos} ${subidos === 1 ? 'cambio' : 'cambios'} hechos sin señal.` + (aparte ? ` ${aparte} ${aparte === 1 ? 'movimiento tenía' : 'movimientos tenían'} el mismo número que otro equipo y se guardó aparte: revísalo en Salidas/Entradas.` : ''));
+      refetch();
+    } else if (Q.length && !api.offline) setTimeout(flush, 5000);
+    nubeEstado();
+  }
+  window.addEventListener('online', () => { refetch(); });
+  window.addEventListener('offline', () => setOffline(true));
+  setInterval(() => { if (Q.length) flush(); }, 30000);
   // Cambios en vivo desde otras PCs; al reconectar se recarga todo para no perder nada.
   let first = true;
   sb.channel('almacen-docs').on('postgres_changes', {event: '*', schema: 'public', table: SB_TABLE}, p => {
     if (!loaded) return;
     const del = p.eventType === 'DELETE', row = del ? p.old : p.new, n = row && row.coleccion;
-    if (!n || !row.id) return;
+    if (!n || !row.id || Q.some(x => x.n === n && x.id === row.id)) return;
     mem[n] = mem[n] || {};
     if (del) delete mem[n][row.id]; else mem[n][row.id] = row.data;
-    emit(n);
+    saveCache(); emit(n);
   }).subscribe(st => {
     if (st === 'SUBSCRIBED') { if (!first) refetch(); first = false; }
   });
-  return {
-    sb,
+  async function write(op) {
+    mem[op.n] = mem[op.n] || {};
+    if (!Q.length && navigator.onLine !== false) {
+      const {error} = op.t === 'del'
+        ? await sb.from(SB_TABLE).delete().match({coleccion: op.n, id: op.id})
+        : await sb.from(SB_TABLE).upsert({coleccion: op.n, id: op.id, data: op.data, updated_at: new Date().toISOString()});
+      if (!error) { if (op.t === 'del') delete mem[op.n][op.id]; else mem[op.n][op.id] = op.data; saveCache(); emit(op.n); return; }
+      if (!isNetErr(error)) throw error;
+      setOffline(true);
+    }
+    enqueue(op);
+    if (op.t === 'del') delete mem[op.n][op.id]; else mem[op.n][op.id] = op.data;
+    saveCache(); emit(op.n); nubeEstado();
+    if (!api.offline) setTimeout(flush, 0);
+  }
+  return Object.assign(api, {
     dump: () => JSON.parse(JSON.stringify(mem)),
     collection(n) { return {
       doc(id) { return {
         id,
         get: async () => ({id, exists: !!(mem[n] || {})[id], data: () => (mem[n] || {})[id]}),
-        set: async d => {
-          const data = JSON.parse(JSON.stringify(d));
-          const {error} = await sb.from(SB_TABLE).upsert({coleccion: n, id, data, updated_at: new Date().toISOString()});
-          if (error) throw error;
-          (mem[n] = mem[n] || {})[id] = data; emit(n);
-        },
-        delete: async () => {
-          const {error} = await sb.from(SB_TABLE).delete().match({coleccion: n, id});
-          if (error) throw error;
-          if (mem[n]) delete mem[n][id]; emit(n);
-        }
+        set: d => write({t: 'set', n, id, data: JSON.parse(JSON.stringify(d))}),
+        delete: () => write({t: 'del', n, id})
       }; },
       onSnapshot(next, err) { (listeners[n] = listeners[n] || []).push({next, err}); if (loaded) setTimeout(() => next(snap(n)), 0); return () => {}; }
     }; }
-  };
+  });
+}
+// Indicador arriba a la derecha: en la nube, sin señal o con cambios por subir.
+function nubeEstado() {
+  if (S.mode !== 'supabase' || !DB || !DB.pending) return;
+  const n = DB.pending();
+  if (DB.offline) {
+    setSync(false, n ? `Sin señal · ${n} por subir` : 'Sin señal');
+    showBanner('Sin señal: trabajas con lo último guardado en este equipo. Lo que captures se sube solo cuando regrese internet.', 'warn');
+  } else {
+    if ($('#banner .banner.warn') && /Sin señal/.test($('#banner').textContent)) showBanner('');
+    setSync(!n, n ? `Subiendo ${n}…` : 'Sincronizado (Supabase)');
+  }
 }
 function sbLogin(sb) {
   return new Promise(res => {
@@ -10599,8 +10699,10 @@ function sbLogin(sb) {
 async function connectSupabase(c) {
   const lib = await loadSupabaseLib();
   const sb = lib.createClient(c.url, c.key, {auth: {persistSession: true, autoRefreshToken: true, storageKey: 'almacen:sbAuth'}});
-  const {data} = await sb.auth.getSession();
-  if (!data || !data.session) await sbLogin(sb);
+  let data = null; try { ({data} = await sb.auth.getSession()); } catch (e) {}
+  // Sin señal pero con sesión guardada: se entra con lo guardado y la sesión se renueva al volver internet.
+  const sinSenal = navigator.onLine === false && !!lsGet('almacen:sbAuth');
+  if ((!data || !data.session) && !sinSenal) await sbLogin(sb);
   return makeSupabaseDB(sb);
 }
 function openNube() {
@@ -10795,7 +10897,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.11.26-2216';
+const APP_VERSION = '2026.11.26-2228';
 const ONLINE_APP = location.protocol === 'https:';
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let updShown = false;
@@ -10834,6 +10936,7 @@ function renderShell() {
     v.innerHTML = `<section class="panel"><div id="stats" class="stats"></div>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar" value="${esc(S.ui.q)}">
+        <button class="btn scan-q" type="button" data-act="scan-q" title="Buscar escaneando el código">${SCAN_ICON} Escanear</button>
         <label class="chk"><input type="checkbox" id="agot" ${S.ui.agotados ? 'checked' : ''}> Incluir agotados</label>
         <span class="spacer"></span>
         <button class="btn" type="button" data-act="copy-stock">Copiar para Excel</button>
@@ -11095,15 +11198,196 @@ function valeDocHTML(f) {
     <div class="pie">Original: Almacén &nbsp; | &nbsp; Copia: Solicitante</div>
   </body></html>`;
 }
+/* ============================ librerías (vienen dentro de la app, en lib/) ============================ */
+const LIB_CDN = {'jspdf.umd.min.js': 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js', 'barcode-ponyfill.js': 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/iife/ponyfill.js'};
+const libURL = f => location.protocol !== 'file:' ? 'lib/' + f : LIB_CDN[f];
+const loadedLibs = {};
+function loadScript(f) {
+  return loadedLibs[f] = loadedLibs[f] || new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = libURL(f); s.onload = res;
+    s.onerror = () => { delete loadedLibs[f]; rej(new Error('lib')); }; document.head.appendChild(s);
+  });
+}
+function bajarArchivo(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const valeNombre = f => { const d = valeDatos(f); return ('Vale de salida ' + (d.ref || '') + ' ' + (f.fecha || todayISO())).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim(); };
+
+/* ============================ vale en PDF (para compartir por WhatsApp o correo) ============================ */
+async function valePDF(f) {
+  await loadScript('jspdf.umd.min.js');
+  const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'letter'});
+  const d = valeDatos(f), W = 612, H = 792, M = 36, CW = W - 2 * M;
+  const T = (txt, x, y, o = {}) => {
+    doc.setFont('helvetica', o.b ? 'bold' : o.i ? 'italic' : 'normal'); doc.setFontSize(o.s || 9); doc.setTextColor(o.c == null ? 0 : o.c);
+    let s = String(txt ?? ''); if (o.w) { let lines = doc.splitTextToSize(s, o.w); if (lines.length > 1) s = lines[0].replace(/\s*$/, '') + '…'; }
+    doc.text(s, x, y, {align: o.a || 'left', baseline: 'middle'});
+  };
+  doc.setDrawColor(0); doc.setLineWidth(0.6);
+  let y = 42;
+  if (S.config.nombre) { T(S.config.nombre, W / 2, y, {b: 1, s: 11, a: 'center'}); y += 18; }
+  T('VALE DE SALIDA ALMACEN', W / 2, y, {b: 1, s: 16, a: 'center'}); y += 22;
+  const cw = [92, 178, 100, CW - 370], rh = 22;
+  for (const row of [['Fecha', d.fecha, 'Área / Departamento', d.area], ['Solicitante', d.solicitante, 'Cliente / destino', d.destino], ['Motivo de salida', d.motivo, 'No. de pedido / nota', d.ref]]) {
+    let x = M;
+    row.forEach((v, k) => {
+      if (k % 2 === 0) { doc.setFillColor(242, 242, 242); doc.rect(x, y, cw[k], rh, 'FD'); } else doc.rect(x, y, cw[k], rh);
+      T(v, x + 5, y + rh / 2, {b: k % 2 === 0, s: 8.5, w: cw[k] - 10}); x += cw[k];
+    });
+    y += rh;
+  }
+  y += 14;
+  const tw = [26, 70, 0, 72, 62, 46, 50]; tw[2] = CW - tw.reduce((a, b) => a + b, 0);
+  const heads = ['No.', 'Código', 'Descripción del producto', 'No. de lote', 'Caducidad', 'Unidad', 'Cantidad'];
+  const head = () => {
+    let x = M;
+    heads.forEach((h, k) => { doc.setFillColor(217, 225, 242); doc.rect(x, y, tw[k], 18, 'FD'); T(h, x + tw[k] / 2, y + 9, {b: 1, s: 8.5, a: 'center'}); x += tw[k]; });
+    y += 18;
+  };
+  head();
+  const n = Math.max(15, d.lineas.length), rH = 16.5;
+  for (let i = 0; i < n; i++) {
+    if (y + rH > H - 60) { doc.addPage(); y = 42; head(); }
+    const L = d.lineas[i]; let x = M;
+    const cells = [String(i + 1), L ? L.codigo : '', L ? L.desc : '', L ? L.lote : '', L ? L.cad : '', L ? L.unidad : '', L ? fmtNum(L.cant) : ''];
+    cells.forEach((v, k) => {
+      doc.rect(x, y, tw[k], rH);
+      const al = k === 6 ? 'right' : (k === 1 || k === 2) ? 'left' : 'center';
+      T(v, al === 'left' ? x + 4 : al === 'right' ? x + tw[k] - 4 : x + tw[k] / 2, y + rH / 2, {s: 8.5, a: al, w: tw[k] - 8});
+      x += tw[k];
+    });
+    y += rH;
+  }
+  if (y + 18 > H - 40) { doc.addPage(); y = 42; }
+  for (const [x0, w0] of [[M, tw[0]], [M + tw[0], CW - tw[0] - tw[6]], [W - M - tw[6], tw[6]]]) { doc.setFillColor(217, 225, 242); doc.rect(x0, y, w0, 18, 'FD'); }
+  T('TOTAL DE PIEZAS', W - M - tw[6] - 6, y + 9, {b: 1, s: 9, a: 'right'});
+  T(fmtNum(r3(d.lineas.reduce((s, L) => s + L.cant, 0))), W - M - 4, y + 9, {b: 1, s: 9, a: 'right'});
+  y += 30;
+  if (y + 190 > H - 30) { doc.addPage(); y = 42; }
+  T('Observaciones:', M, y, {b: 1, s: 9}); y += 8;
+  doc.rect(M, y, CW, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  doc.text(doc.splitTextToSize(d.obs || '', CW - 10).slice(0, 4), M + 5, y + 11);
+  y += 44 + 62;
+  doc.setLineWidth(1.4); doc.line(M, y, W - M, y); doc.setLineWidth(0.6);
+  const third = CW / 3;
+  [['ENTREGÓ (Almacén)', d.entrego], ['AUTORIZÓ', ''], ['RECIBIÓ', '']].forEach(([lab, nom], k) => {
+    const cx = M + third * k + third / 2;
+    if (nom) T(nom, cx, y - 8, {s: 9, a: 'center', w: third - 10});
+    T(lab, cx, y + 11, {b: 1, s: 9.5, a: 'center'});
+    T('Nombre y firma', cx, y + 23, {i: 1, s: 7.5, a: 'center', c: 90});
+  });
+  y += 48;
+  T('Original: Almacén   |   Copia: Solicitante', W / 2, y, {s: 8.5, a: 'center'});
+  return doc.output('blob');
+}
+async function compartirVale(f, pdfP) {
+  let blob; try { blob = await (pdfP || valePDF(f)); } catch (e) { toast('No se pudo crear el PDF. Revisa tu internet e inténtalo de nuevo.'); return; }
+  const name = valeNombre(f) + '.pdf', file = new File([blob], name, {type: 'application/pdf'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file], title: 'Vale de salida', text: name}); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  bajarArchivo(blob, name); toast('PDF descargado. Compártelo desde tus descargas.');
+}
+
+/* ============================ escáner de códigos de barras ============================ */
+const SCAN_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>';
+const SCAN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'qr_code', 'data_matrix'];
+let detectorP = null;
+function getDetector() {
+  if (!detectorP) detectorP = (async () => {
+    if ('BarcodeDetector' in window) {
+      try { const sup = await window.BarcodeDetector.getSupportedFormats(), use = SCAN_FORMATS.filter(x => sup.includes(x)); if (use.includes('ean_13') && use.includes('code_128')) return new window.BarcodeDetector({formats: use}); } catch (e) {}
+    }
+    await loadScript('barcode-ponyfill.js');
+    const bd = window.BarcodeDetectionAPI;
+    if (location.protocol !== 'file:') bd.setZXingModuleOverrides({locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('lib/' + p, location.href).href : pre + p});
+    return new bd.BarcodeDetector({formats: SCAN_FORMATS});
+  })().catch(e => { detectorP = null; throw e; });
+  return detectorP;
+}
+// Abre la cámara y regresa el primer código que lea (o null si se cancela).
+function scanCode(titulo) {
+  return new Promise(async res => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Este equipo no deja usar la cámara desde aquí.'); return res(null); }
+    const m = openModal(`<div class="modal-head"><h2>${esc(titulo || 'Escanear código')}</h2><button class="icon-btn" type="button" data-s="x" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body"><div class="scanbox"><video id="sc-v" playsinline muted></video><div class="scanline"></div></div>
+      <p class="note" id="sc-msg" style="text-align:center">Abriendo la cámara…</p></div>
+      <div class="modal-foot"><button class="btn" type="button" data-s="x">Cancelar</button><button class="btn" type="button" data-s="mano">Escribir a mano</button></div>`, {sticky: true});
+    const v = m.querySelector('#sc-v'), msg = t => { m.querySelector('#sc-msg').textContent = t; };
+    let stream = null, done = false;
+    const end = val => { if (done) return; done = true; if (stream) stream.getTracks().forEach(t => t.stop()); if (document.body.contains(m)) closeModal(); res(val); };
+    m.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) end(b.dataset.s === 'mano' ? '' : null); });
+    try {
+      const [det, st] = await Promise.all([getDetector(), navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false})]);
+      stream = st; if (done) { stream.getTracks().forEach(t => t.stop()); return; }
+      v.srcObject = stream; await v.play(); msg('Apunta al código de barras del producto.');
+      const loop = async () => {
+        if (done) return;
+        if (!document.body.contains(m)) return end(null);
+        try {
+          if (v.readyState >= 2) {
+            const r = await det.detect(v);
+            if (r && r.length && r[0].rawValue) { try { navigator.vibrate && navigator.vibrate(90); } catch (e) {} return end(String(r[0].rawValue).trim()); }
+          }
+        } catch (e) {}
+        setTimeout(loop, 120);
+      };
+      loop();
+    } catch (e) {
+      const deny = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      msg(deny ? 'No hay permiso para usar la cámara. Actívalo en los ajustes del navegador.' : e && e.name === 'NotFoundError' ? 'No se encontró una cámara en este equipo.' : 'No se pudo abrir el escáner. Revisa tu internet la primera vez.');
+    }
+  });
+}
+// Código escaneado que no está en el catálogo: se puede asignar a un producto (queda como "otro código").
+function asignarCodigo(code, permitirNuevo) {
+  return new Promise(res => {
+    const m = openModal(`<div class="modal-head"><h2>Código no registrado</h2></div>
+      <div class="modal-body"><p style="margin-top:0">El código <b class="mono">${esc(code)}</b> no está en el catálogo. ¿De qué producto es?</p>
+      <div class="field"><label for="ac-p">Producto (código o nombre)</label><input id="ac-p" list="dl-prod-nom" autocomplete="off" autofocus></div>
+      <datalist id="dl-prod-nom">${sortedProducts().map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)}</option>`).join('')}</datalist>
+      <p class="note">Se guarda como "otro código" del producto: la próxima vez se reconoce solo.</p><div class="msg" id="ac-msg" hidden role="alert"></div></div>
+      <div class="modal-foot"><button class="btn" type="button" data-a="x">Cancelar</button>${permitirNuevo ? '<button class="btn" type="button" data-a="nuevo">Es un producto nuevo</button>' : ''}<button class="btn primary" type="button" data-a="ok">Asignar</button></div>`, {sticky: true});
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'x') { closeModal(); return res(null); }
+      if (b.dataset.a === 'nuevo') { closeModal(); return res('nuevo'); }
+      const q = m.querySelector('#ac-p').value.trim(), ql = q.toLowerCase();
+      const p = findProducto(q) || sortedProducts().find(x => x.nombre.toLowerCase() === ql) || (() => { const c = sortedProducts().filter(x => x.nombre.toLowerCase().includes(ql)); return ql && c.length === 1 ? c[0] : null; })();
+      if (!p) { const x = m.querySelector('#ac-msg'); x.textContent = 'Elige un producto de la lista.'; x.hidden = false; return; }
+      try {
+        const copy = Object.assign({}, p, {alias: [...new Set([...(p.alias || []), code.toUpperCase()])]}); delete copy.id;
+        await DB.collection('productos').doc(p.id).set(copy);
+        closeModal(); toast(`Código agregado a ${p.nombre}`); res(Object.assign({}, p, {alias: copy.alias}));
+      } catch (err) { const x = m.querySelector('#ac-msg'); x.textContent = dbErr(err); x.hidden = false; }
+    });
+  });
+}
+// Escanea y regresa el producto (o, en entradas, el código tal cual para un producto nuevo).
+async function scanProducto(permitirNuevo) {
+  const code = await scanCode(); if (code == null) return null;
+  if (code === '') return {manual: true};
+  const p = findProducto(code); if (p) return {p};
+  const r = await asignarCodigo(code, permitirNuevo);
+  if (r === 'nuevo') return {code}; if (!r) return null;
+  return {p: r};
+}
+
 function openVale(f) {
   const m = openModal(`<div class="modal-head"><h2>Vale de salida · ${esc(docNumero(f))}</h2><button class="icon-btn" type="button" data-v="x" aria-label="Cerrar">✕</button></div>
     <div class="modal-body" style="background:#8a9599;padding:16px"><iframe id="vale-fr" title="Vista previa del vale" style="display:block;width:min(820px,100%);height:70vh;margin:0 auto;border:0;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)"></iframe></div>
-    <div class="modal-foot"><button class="btn" type="button" data-v="x">Cerrar</button><button class="btn" type="button" data-v="xlsx">Descargar Excel</button><button class="btn primary" type="button" data-v="print">Imprimir</button></div>`, {wide: true});
+    <div class="modal-foot"><button class="btn" type="button" data-v="x">Cerrar</button><button class="btn" type="button" data-v="xlsx">Descargar Excel</button><button class="btn" type="button" data-v="share">Compartir PDF</button><button class="btn primary" type="button" data-v="print">Imprimir</button></div>`, {wide: true});
   const fr = m.querySelector('#vale-fr'); fr.srcdoc = valeDocHTML(f);
+  // El PDF se prepara desde que se abre, para que "Compartir" responda al instante.
+  const pdfP = valePDF(f); pdfP.catch(() => {});
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-v]'); if (!b) return;
     if (b.dataset.v === 'x') closeModal();
     else if (b.dataset.v === 'xlsx') valeXLSX(f);
+    else if (b.dataset.v === 'share') compartirVale(f, pdfP);
     else { fr.contentWindow.focus(); fr.contentWindow.print(); }
   });
 }
@@ -11467,7 +11751,7 @@ function linesHTML() {
 }
 function lineRowHTML(i) {
   const L = M.lineas[i], isIn = M.tipo === 'entrada';
-  const code = `<td><input data-f="codigo" class="mono" list="dl-prod" value="${esc(L.codigo)}" autocomplete="off" aria-label="Código"><span class="hint" data-hint></span></td>`;
+  const code = `<td><div class="code-wrap"><input data-f="codigo" class="mono" list="dl-prod" value="${esc(L.codigo)}" autocomplete="off" aria-label="Código"><button class="icon-btn scan-btn" type="button" data-mv="scan" title="Escanear con la cámara" aria-label="Escanear código con la cámara">${SCAN_ICON}</button></div><span class="hint" data-hint></span></td>`;
   const qty = `<td><input data-f="cantidad" type="number" min="0" step="any" inputmode="decimal" value="${esc(L.cantidad)}" aria-label="Cantidad"></td>`;
   const price = `<td><input data-f="precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(L.precio)}" aria-label="Precio unitario"></td>`;
   const imp = '<td class="num calc" data-imp>—</td>';
@@ -11686,11 +11970,21 @@ function onMovKey(e) {
   if (i >= 0 && i < all.length - 1) all[i + 1].focus();
   else if (i === all.length - 1 && t.closest('#lines')) { M.lineas.push(newLine()); rebuildLines(); const n = M.el.querySelector(`tr[data-i="${M.lineas.length - 1}"] [data-f="codigo"]`); if (n) n.focus(); }
 }
+async function scanLinea(i) {
+  const mRef = M, r = await scanProducto(M.tipo === 'entrada');
+  if (!M || M !== mRef || !r) return;
+  const inp = M.el.querySelector(`tr[data-i="${i}"] [data-f="codigo"]`); if (!inp) return;
+  if (r.manual) { inp.focus(); return; }
+  inp.value = r.p ? r.p.codigo : r.code;
+  inp.dispatchEvent(new Event('input', {bubbles: true})); inp.dispatchEvent(new Event('change', {bubbles: true}));
+  const q = M.el.querySelector(`tr[data-i="${i}"] [data-f="${M.tipo === 'entrada' && !r.p ? 'descripcion' : 'cantidad'}"]`); if (q) q.focus();
+}
 function onMovClick(e) {
   const md = e.target.closest('[data-modo]'); if (md) { setModo(md.dataset.modo); return; }
   const b = e.target.closest('[data-mv]'); if (!b) return;
   const a = b.dataset.mv;
   if (a === 'close') { if (M.imgUrl) URL.revokeObjectURL(M.imgUrl); closeModal(); M = null; }
+  else if (a === 'scan') scanLinea(+b.closest('tr').dataset.i);
   else if (a === 'add') { M.lineas.push(newLine()); rebuildLines(); const inp = M.el.querySelector(`tr[data-i="${M.lineas.length - 1}"] input`); if (inp) inp.focus(); }
   else if (a === 'del') { if (M.lineas.length === 1) M.lineas[0] = newLine(); else M.lineas.splice(+b.closest('tr').dataset.i, 1); rebuildLines(); }
   else if (a === 'dup') {
@@ -11893,6 +12187,12 @@ document.addEventListener('click', e => {
     else if (a === 'edit-terc') openTerc(t.dataset.id);
     else if (a === 'tc') openTC();
     else if (a === 'copy-stock') copyText(stockTSV(), 'Existencias copiadas. Pégalas en Excel.');
+    else if (a === 'scan-q') scanCode('Buscar producto').then(code => {
+      if (!code) return;
+      const p = findProducto(code);
+      if (!p) { toast(`El código ${code} no está en el catálogo.`); return; }
+      S.ui.q = p.codigo; S.ui.open.add(p.id); const q = $('#q'); if (q) q.value = p.codigo; refreshStock();
+    });
     else if (a === 'copy-entrada') copyText(entradasTSV(), 'Entradas copiadas con el formato de tu Excel.');
     else if (a === 'copy-salida') copyText(salidasTSV(), 'Salidas copiadas con el formato de tu Excel.');
     return;
@@ -11922,7 +12222,8 @@ function markLoaded(n, snap) {
   S.loaded[n] = true;
   if (['productos', 'terceros', 'facturas', 'config'].every(k => S.loaded[k])) {
     clearTimeout(loadTimer);
-    if (S.mode !== 'local') { showBanner(''); setSync(true, S.mode === 'supabase' ? 'Sincronizado (Supabase)' : 'Sincronizado'); }
+    if (S.mode === 'supabase') { showBanner(''); nubeEstado(); }
+    else if (S.mode !== 'local') { showBanner(''); setSync(true, 'Sincronizado'); }
   }
 }
 function onDbError(e) { clearTimeout(loadTimer); showBanner('No se pudo leer la base de datos (' + ((e && e.code) || 'error') + '). Lo que ves puede estar incompleto.', 'warn'); setSync(false, 'Sin conexión'); }
