@@ -10787,7 +10787,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.11.26-2152';
+const APP_VERSION = '2026.11.26-2201';
 const ONLINE_APP = location.protocol === 'https:';
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let updShown = false;
