@@ -20,7 +20,13 @@ alter table public.almacen_usuarios enable row level security;
 
 create or replace function public.es_usuario_almacen()
 returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.almacen_usuarios where email = lower(auth.jwt() ->> 'email'));
+  select exists (
+    select 1
+    from auth.users au
+    join public.almacen_usuarios u on u.email = lower(au.email)
+    where au.id = auth.uid()
+      and au.email_confirmed_at is not null
+  );
 $$;
 revoke all on function public.es_usuario_almacen() from public, anon;
 grant execute on function public.es_usuario_almacen() to authenticated;

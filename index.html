@@ -283,6 +283,13 @@ tr.open .chev{transform:rotate(90deg)}
   .sec-title{flex-wrap:wrap}
   .sec-title .note{display:none}
 }
+#v3d{max-width:1400px;margin:0 auto 28px;padding:0 20px}
+#v3d .v3d-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+#v3d .v3d-nota{color:var(--muted);font-size:12px}
+#v3d-caja{display:none;height:min(72vh,640px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0e1116}
+#v3d-caja.on{display:block}
+#v3d-caja iframe{width:100%;height:100%;border:0;display:block}
+@media(max-width:700px){#v3d-caja{height:60vh}}
 </style>
 </head>
 <body>
@@ -294,6 +301,13 @@ tr.open .chev{transform:rotate(90deg)}
 </header>
 <div id="banner"></div>
 <main class="wrap" id="view" aria-live="polite"></main>
+<section id="v3d" hidden>
+  <div class="v3d-head">
+    <button class="btn" type="button" id="v3d-btn">Ver almacén en 3D</button>
+    <span class="v3d-nota" id="v3d-nota"></span>
+  </div>
+  <div id="v3d-caja"></div>
+</section>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
 <datalist id="dl-prod"></datalist>
@@ -10897,7 +10911,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.11.26-2228';
+const APP_VERSION = '2026.12.09-2005';
 const ONLINE_APP = location.protocol === 'https:';
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let updShown = false;
@@ -10967,7 +10981,80 @@ function refresh() {
   else if (t === 'salidas') refreshMov('salida');
   else if (t === 'productos') refreshProd();
   else refreshTerc();
+  v3dSync();
 }
+
+/* ===================== visor 3D del almacén ===================== */
+/* Vive abajo de Existencias. Apagado = el iframe no existe, no gasta recursos. */
+let v3dOn = false, v3dFrame = null;
+function v3dCode(s) {
+  const o = {};
+  for (const m of String(s || '').toUpperCase().matchAll(/(RF|PT|RP|B|C|A)\s*(\d+)/g)) o[m[1]] = m[2];
+  if (!o.B || !o.C) return '';
+  const base = `B${o.B.padStart(2,'0')}-C${o.C.padStart(2,'0')}`;
+  if (o.RF) return `${base}-RF${o.RF.padStart(2,'0')}`;
+  if (o.PT) return `${base}-PT${o.PT.padStart(2,'0')}`;
+  if (o.A && o.RP) return `${base}-A${o.A.padStart(2,'0')}-RP${Number(o.RP)}`;
+  return '';
+}
+function v3dPorCodigo() {
+  const ubiLote = new Map();
+  for (const f of activeDocs()) {
+    if (f.tipo !== 'entrada') continue;
+    const sello = f.creadaEn || f.fecha || '';
+    for (const l of (f.lineas || [])) {
+      if (!l.ubicacion) continue;
+      const k = l.pid + '|' + normLote(l.lote), prev = ubiLote.get(k);
+      if (!prev || sello >= prev.sello) ubiLote.set(k, {ubi: l.ubicacion, sello});
+    }
+  }
+  const out = {};
+  for (const x of S.inv.lots.values()) {
+    if (x.qty <= 0) continue;
+    const p = S.productos.get(x.pid) || {};
+    const code = v3dCode((ubiLote.get(x.pid + '|' + x.lote) || {}).ubi || p.ubicacion || '');
+    if (!code) continue;
+    (out[code] = out[code] || []).push({
+      nombre: p.nombre || p.codigo || x.pid,
+      desc: `${p.codigo || x.pid} · Lote ${x.lote}` + (x.caducidad ? ` · cad. ${fmtDate(x.caducidad)}` : ''),
+      cant: x.qty, _c: x.caducidad || '9999-12-31'});
+  }
+  for (const c in out) out[c].sort((a, b) => a._c.localeCompare(b._c) || b.cant - a.cant);
+  return out;
+}
+function v3dEnviar() {
+  if (!v3dOn || !v3dFrame) return;
+  const w = v3dFrame.contentWindow;
+  if (!w || !w.setTodo) return;
+  const d = v3dPorCodigo(); w.setTodo(d);
+  const n = Object.keys(d).length;
+  $('#v3d-nota').textContent = n ? `${n} ubicaciones con existencia` : 'Sin existencias ubicadas todavía';
+}
+function v3dPrender() {
+  const caja = $('#v3d-caja');
+  v3dFrame = document.createElement('iframe');
+  v3dFrame.title = 'Almacén en 3D'; v3dFrame.src = 'visor.html';
+  v3dFrame.addEventListener('load', () => setTimeout(v3dEnviar, 80));
+  caja.innerHTML = ''; caja.appendChild(v3dFrame); caja.classList.add('on');
+  v3dOn = true; $('#v3d-btn').textContent = 'Cerrar el 3D';
+}
+function v3dApagar() {
+  const caja = $('#v3d-caja');
+  caja.classList.remove('on'); caja.innerHTML = '';
+  v3dFrame = null; v3dOn = false;
+  $('#v3d-btn').textContent = 'Ver almacén en 3D';
+  $('#v3d-nota').textContent = '';
+}
+function v3dSync() {
+  const s = $('#v3d'); if (!s) return;
+  const ver = S.tab === 'existencias';
+  s.hidden = !ver;
+  if (!ver) { if (v3dOn) v3dApagar(); return; }
+  v3dEnviar();
+}
+document.addEventListener('click', e => {
+  if (e.target && e.target.id === 'v3d-btn') v3dOn ? v3dApagar() : v3dPrender();
+});
 
 /* ============================ existencias ============================ */
 function refreshStock() {
@@ -11016,7 +11103,8 @@ function refreshStock() {
     ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th class="num">Existencia</th><th class="num">Lotes</th><th>Próxima caducidad</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
     : '<div class="empty">No hay productos que coincidan con la búsqueda.</div>';
 }
-const tsv = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\n\r]+/g, ' ')).join('\t')).join('\n');
+// Texto que empieza con = + - @ tab o retorno lleva ' para que Excel no lo ejecute como fórmula; los números (p. ej. saldo -5) se quedan como número.
+const tsv = rows => rows.map(r => r.map(c => (typeof c === 'string' && /^[=+\-@\t\r]/.test(c) ? "'" : '') + String(c ?? '').replace(/[\t\n\r]+/g, ' ')).join('\t')).join('\n');
 function stockTSV() {
   const rows = [['Codigo', 'Descripcion del producto', 'Unidad', 'No. de lote', 'Fecha de caducidad', 'EXISTENCIA']];
   for (const p of sortedProducts()) for (const l of activeLots(p.id)) rows.push([p.codigo, p.nombre, p.unidad || '', l.lote, xDate(l.caducidad), l.qty]);
