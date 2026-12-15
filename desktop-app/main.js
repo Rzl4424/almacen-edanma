@@ -1,9 +1,9 @@
 // Almacén EDANMA para Windows: abre la misma app dentro de su propia ventana.
 // Sirve los archivos con un protocolo propio (app://almacen/) para que la cámara, el escáner
 // y el almacenamiento local funcionen igual que en el celular. No abre ningún servidor ni puerto.
-const { app, BrowserWindow, protocol, net, session, shell, Menu } = require('electron');
+const { app, BrowserWindow, protocol, session, shell, Menu } = require('electron');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const fs = require('fs');
 
 const WWW = path.join(__dirname, 'www');
 const ORIGEN = 'app://almacen';
@@ -49,11 +49,11 @@ app.whenReady().then(() => {
     if (rel === '/' || rel === '') rel = '/index.html';
     const full = path.normalize(path.join(WWW, rel));
     if (!full.startsWith(WWW + path.sep)) return new Response('No permitido', { status: 403 });
-    return net.fetch(pathToFileURL(full).toString()).then(r => {
-      const tipo = TIPOS[path.extname(full).toLowerCase()];
-      if (!tipo || !r.ok) return r;
-      return new Response(r.body, { status: r.status, headers: { 'content-type': tipo } });
-    }).catch(() => new Response('No encontrado', { status: 404 }));
+    // Se lee el archivo completo y se entrega tal cual (más simple y seguro que pasarlo como flujo).
+    return fs.promises.readFile(full).then(buf => {
+      const tipo = TIPOS[path.extname(full).toLowerCase()] || 'application/octet-stream';
+      return new Response(buf, { status: 200, headers: { 'content-type': tipo, 'content-length': String(buf.length), 'cache-control': 'no-cache' } });
+    }).catch(e => new Response('No se pudo leer ' + rel + ': ' + (e && e.code || e && e.message || e), { status: e && e.code === 'ENOENT' ? 404 : 500 }));
   });
 
   // La cámara se permite solo para la propia app (escáner de códigos).
