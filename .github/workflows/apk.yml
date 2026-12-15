@@ -1,0 +1,97 @@
+name: Compilar APK de Android
+
+on:
+  push:
+    branches: [main, apk]
+    paths:
+      - 'index.html'
+      - 'lib/**'
+      - 'manifest.webmanifest'
+      - 'version.json'
+      - 'icon-*.png'
+      - 'android-app/**'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Armar la web y el proyecto Android
+        working-directory: android-app
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          export VERSION_NAME="$(python3 -c 'import json;print(json.load(open("../version.json"))["version"])')"
+          bash scripts/build-www.sh
+          npm install --no-audit --no-fund
+          npx cap add android
+          python3 scripts/patch-android.py
+          npx cap sync android
+
+      - name: Compilar (release)
+        working-directory: android-app/android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Alinear y firmar el APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "Firmando con la llave guardada en los secretos del repositorio."
+          else
+            KS_PASS="$(openssl rand -hex 12)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias almacen -keyalg RSA -keysize 2048 \
+              -validity 12000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Almacen EDANMA, O=EDANMA, C=MX"
+            echo "::warning::No hay llave guardada: este APK se firmó con una llave temporal. Sirve para instalar, pero la siguiente versión no se podrá instalar encima de esta. Guarda los secretos ANDROID_KEYSTORE_B64 y ANDROID_KEYSTORE_PASSWORD (ver android-app/LEEME.md)."
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          UNSIGNED="$(find android-app/android/app/build/outputs/apk/release -name '*.apk' | head -1)"
+          echo "Sin firmar: $UNSIGNED"
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias almacen \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+            --out Almacen-EDANMA.apk aligned.apk
+          "$BT/apksigner" verify --print-certs Almacen-EDANMA.apk
+          rm -f "$RUNNER_TEMP/release.jks"
+          ls -la Almacen-EDANMA.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Almacen-EDANMA-apk
+          path: Almacen-EDANMA.apk
+
+      - name: Publicar el APK para descargarlo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER="$(python3 -c 'import json;print(json.load(open("version.json"))["version"])')"
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Almacen-EDANMA.apk \
+            --target "$GITHUB_SHA" \
+            --title "Almacén EDANMA para Android ($VER)" \
+            --notes "APK de la versión $VER. Descárgalo en el celular y ábrelo para instalar."

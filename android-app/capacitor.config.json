@@ -1,0 +1,9 @@
+{
+  "appId": "com.edanma.almacen",
+  "appName": "Almacén EDANMA",
+  "webDir": "www",
+  "backgroundColor": "#0e191c",
+  "android": {
+    "allowMixedContent": false
+  }
+}
