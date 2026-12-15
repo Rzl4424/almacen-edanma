@@ -7,6 +7,12 @@ const { pathToFileURL } = require('url');
 
 const WWW = path.join(__dirname, 'www');
 const ORIGEN = 'app://almacen';
+// En Windows el tipo de archivo sale del registro del sistema y puede variar: se fija aquí.
+const TIPOS = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
+};
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -43,7 +49,11 @@ app.whenReady().then(() => {
     if (rel === '/' || rel === '') rel = '/index.html';
     const full = path.normalize(path.join(WWW, rel));
     if (!full.startsWith(WWW + path.sep)) return new Response('No permitido', { status: 403 });
-    return net.fetch(pathToFileURL(full).toString()).catch(() => new Response('No encontrado', { status: 404 }));
+    return net.fetch(pathToFileURL(full).toString()).then(r => {
+      const tipo = TIPOS[path.extname(full).toLowerCase()];
+      if (!tipo || !r.ok) return r;
+      return new Response(r.body, { status: r.status, headers: { 'content-type': tipo } });
+    }).catch(() => new Response('No encontrado', { status: 404 }));
   });
 
   // La cámara se permite solo para la propia app (escáner de códigos).
@@ -56,7 +66,7 @@ app.whenReady().then(() => {
 
   const plantilla = [
     { label: 'Edición', submenu: [{ role: 'undo', label: 'Deshacer' }, { role: 'redo', label: 'Rehacer' }, { type: 'separator' }, { role: 'cut', label: 'Cortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }, { role: 'selectAll', label: 'Seleccionar todo' }] },
-    { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamaño normal' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }] }
+    { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamaño normal' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }, { type: 'separator' }, { role: 'toggleDevTools', label: 'Herramientas de diagnóstico', accelerator: 'Ctrl+Shift+I' }] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(plantilla));
   crearVentana();

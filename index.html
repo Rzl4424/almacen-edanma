@@ -10945,7 +10945,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.14-2325';
+const APP_VERSION = '2026.12.15-0035';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -12401,7 +12401,7 @@ async function init() {
   else if (sbc) {
     S.mode = 'supabase'; setSync(false, 'Conectando…');
     try { DB = await connectSupabase(sbc); }
-    catch (e) { showBanner('No se pudo conectar a Supabase. Revisa tu internet y vuelve a abrir la app (o usa el botón Nube).', 'warn'); setSync(false, 'Sin conexión'); return; }
+    catch (e) { console.error('Supabase:', e); showBanner('No se pudo conectar a Supabase. Revisa tu internet y vuelve a abrir la app (o usa el botón Nube). Detalle: ' + String((e && (e.message || e.details)) || e).slice(0, 140), 'warn'); setSync(false, 'Sin conexión'); return; }
     loadTimer = waitTimer();
   }
   else {
