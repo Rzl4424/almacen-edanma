@@ -84,6 +84,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .panel-head h2{font-size:18px;font-weight:600;margin-right:auto}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .toolbar .spacer{flex:1}
+.more{position:relative}
+.more summary{list-style:none;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:6px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.more[open] summary{background:var(--surface-2)}
+.more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:290px;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(2,30,70,.18)}
+.more-menu .btn{border:0;justify-content:flex-start;text-align:left;width:100%}
+.more-menu .btn:hover{background:var(--surface-2)}
 .toolbar input[type="search"]{flex:1 1 220px;max-width:360px}
 .chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
@@ -206,7 +214,9 @@ tr.open .chev{transform:rotate(90deg)}
 .kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
 .xmlsum{display:flex;flex-direction:column;gap:4px;font-size:13px;padding:12px;border-radius:var(--radius);background:var(--surface-2)}
 .xmlsum b{font-weight:600}
-.fx{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-left:auto}
+.fx{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-left:auto;padding-right:12px;margin-right:2px;border-right:1px solid var(--line)}
+.top #nube-btn,.top #backup-btn{padding:5px 12px;font-size:13px}
+.sync{margin-left:0}
 .fx .seg button{padding:4px 10px;font-size:13px}
 /* escáner */
 .code-wrap{display:flex;align-items:center;gap:4px}
@@ -243,10 +253,9 @@ tr.open .chev{transform:rotate(90deg)}
   .fx .btn{min-height:40px}
   .chk{min-height:40px}
   input[type="checkbox"]{width:20px;height:20px}
-  .stats .stat:last-child:nth-child(odd){grid-column:1/-1}
   .sync{order:3;width:100%;margin-left:0;padding:0 0 4px 2px}
   #backup-btn,#nube-btn{order:2}
-  .fx{order:4;width:100%;justify-content:space-between;margin-left:0}
+  .fx{order:4;width:100%;justify-content:space-between;margin-left:0;padding-right:0;margin-right:0;border-right:0}
   .nav{order:5;flex:1 1 100%;margin:0 -10px;padding:0 4px}
   .nav button{padding:12px 10px 10px}
   .wrap{padding:8px}
@@ -254,8 +263,14 @@ tr.open .chev{transform:rotate(90deg)}
   .toolbar input[type="search"]{flex:1 1 100%;max-width:none}
   .toolbar .btn{flex:1 1 auto}
   .toolbar .spacer{display:none}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .stat{padding:10px 12px}
+  .stats{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:1px;scrollbar-width:none}
+  .stats::-webkit-scrollbar{display:none}
+  .stats:focus-visible{outline-offset:-3px}
+  .stat{flex:0 0 38%;min-width:128px;scroll-snap-align:start;padding:10px 12px}
+  .stats .stat:last-child:nth-child(odd){grid-column:auto}
+  .toolbar .more{flex:1 1 100%}
+  .toolbar .more summary{width:100%;justify-content:center}
+  .more-menu{left:0;right:0;min-width:0}
   .stat b{font-size:20px}
   .btn{padding:10px 14px}
   .icon-btn{padding:10px 12px}
@@ -10930,7 +10945,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.14-2245';
+const APP_VERSION = '2026.12.14-2325';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -10967,14 +10982,17 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function renderShell() {
   const v = $('#view'), t = S.tab;
   if (t === 'existencias') {
-    v.innerHTML = `<section class="panel"><div id="stats" class="stats"></div>
+    v.innerHTML = `<section class="panel"><div id="stats" class="stats" role="region" aria-label="Resumen de existencias" tabindex="0"></div>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar" value="${esc(S.ui.q)}">
         <button class="btn scan-q" type="button" data-act="scan-q" title="Buscar escaneando el código">${SCAN_ICON} Escanear</button>
         <label class="chk"><input type="checkbox" id="agot" ${S.ui.agotados ? 'checked' : ''}> Incluir agotados</label>
         <span class="spacer"></span>
-        <button class="btn" type="button" data-act="copy-stock">Copiar para Excel</button>
-        <button class="btn" type="button" data-act="new-inicial">Capturar existencias actuales</button>
+        <details class="more" id="more-stock"><summary class="btn">Más acciones</summary>
+          <div class="more-menu" role="group" aria-label="Más acciones">
+            <button class="btn" type="button" data-act="copy-stock">Copiar para Excel</button>
+            <button class="btn" type="button" data-act="new-inicial">Capturar existencias actuales</button>
+          </div></details>
         <button class="btn" type="button" data-act="new-salida">Nueva salida</button>
         <button class="btn primary" type="button" data-act="new-entrada">Nueva entrada</button>
       </div><div id="stock-body">${spin}</div></section>`;
@@ -12290,7 +12308,13 @@ async function saveMov() {
 }
 
 /* ============================ eventos globales ============================ */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = document.querySelector('details.more[open]');
+  if (d) { d.open = false; const sm = d.querySelector('summary'); if (sm) sm.focus(); }
+});
 document.addEventListener('click', e => {
+  document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.more-menu .btn')) d.open = false; });
   const tab = e.target.closest('[data-tab]'); if (tab) return go(tab.dataset.tab);
   const tt = e.target.closest('[data-tt]'); if (tt) { S.ui.tt = tt.dataset.tt; renderShell(); refreshTerc(); return; }
   const ver = e.target.closest('[data-ver]'); if (ver) { setVer(ver.dataset.ver); return; }
