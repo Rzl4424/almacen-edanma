@@ -1,0 +1,35 @@
+{
+  "name": "almacen-edanma-escritorio",
+  "productName": "Almacén EDANMA",
+  "version": "1.0.0",
+  "description": "Almacén EDANMA para Windows",
+  "private": true,
+  "main": "main.js",
+  "author": "EDANMA",
+  "scripts": {
+    "start": "electron .",
+    "www": "bash scripts/build-www.sh",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.edanma.almacen.escritorio",
+    "productName": "Almacén EDANMA",
+    "artifactName": "Almacen-EDANMA-Setup.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "www/**/*", "package.json"],
+    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Almacén EDANMA",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

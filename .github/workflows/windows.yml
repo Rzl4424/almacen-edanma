@@ -1,0 +1,70 @@
+name: Compilar app de Windows
+
+on:
+  push:
+    branches: [main, apk]
+    paths:
+      - 'index.html'
+      - 'visor.html'
+      - 'lib/**'
+      - 'manifest.webmanifest'
+      - 'version.json'
+      - 'icon-*.png'
+      - 'desktop-app/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Armar la web dentro de la app
+        run: bash desktop-app/scripts/build-www.sh
+
+      - name: Instalar dependencias
+        working-directory: desktop-app
+        run: npm install --no-audit --no-fund
+
+      - name: Poner la versión
+        working-directory: desktop-app
+        run: |
+          VER="$(node -e 'console.log(require("../version.json").version)')"
+          npm pkg set version="$VER"
+          echo "Versión: $VER"
+
+      - name: Compilar el instalador
+        working-directory: desktop-app
+        run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Almacen-EDANMA-Windows
+          path: desktop-app/dist/Almacen-EDANMA-Setup.exe
+
+      - name: Publicar el instalador para descargarlo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER="$(node -e 'console.log(require("./version.json").version)')"
+          gh release delete windows-latest --yes --cleanup-tag || true
+          gh release create windows-latest desktop-app/dist/Almacen-EDANMA-Setup.exe \
+            --target "$GITHUB_SHA" \
+            --title "Almacén EDANMA para Windows ($VER)" \
+            --notes "Instalador de la versión $VER. Descárgalo en la PC y ábrelo. Si Windows avisa que protegió tu PC, pulsa Más información y luego Ejecutar de todos modos."
