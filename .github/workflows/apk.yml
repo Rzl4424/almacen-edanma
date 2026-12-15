@@ -60,7 +60,16 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            # Quita espacios y saltos de línea que a veces se cuelan al pegar el secreto.
+            KS_B64="$(printf '%s' "$KS_B64" | tr -d '[:space:]')"
+            KS_PASS="$(printf '%s' "$KS_PASS" | tr -d '[:space:]')"
+            echo "Diagnóstico (solo longitudes): contraseña=${#KS_PASS} caracteres; llave en texto=${#KS_B64} caracteres"
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "Tamaño de la llave decodificada: $(stat -c %s "$RUNNER_TEMP/release.jks") bytes"
+            if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" >/dev/null 2>&1; then
+              echo "::error::La llave o su contraseña guardadas en los secretos no coinciden. Revisa que ANDROID_KEYSTORE_PASSWORD tenga 32 caracteres y ANDROID_KEYSTORE_B64 unos 3512 caracteres, pegados completos."
+              exit 1
+            fi
             echo "Firmando con la llave guardada en los secretos del repositorio."
           else
             KS_PASS="$(openssl rand -hex 12)"
