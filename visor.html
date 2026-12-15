@@ -8,22 +8,25 @@
 <script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <style>
   :root{
-    --bg:#0e1116; --bg2:#151a22; --panel:#1b222c; --panel2:#222b37;
-    --line:#2c3643; --txt:#e7edf5; --dim:#90a0b3; --accent:#39d6c6; --accent2:#2aa79a;
-    --hot:#ff5d6c; --ok:#6ee7a8;
+    /* Identidad EDANMA (misma paleta que la app): fondo azul-negro, acento azul y oro solo en el símbolo */
+    --bg:#07101f; --bg2:#0d1b33; --panel:#12264a; --panel2:#17305a;
+    --line:#22395a; --txt:#e8eff8; --dim:#9fb1cb; --accent:#4db4ea; --accent2:#3ba3db;
+    --gold:#e2b65a; --hot:#ff5d6c; --ok:#6ee7a8;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
   #app{position:fixed;inset:0;display:flex;flex-direction:column}
   #top{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--line);z-index:30}
   #brand{font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
-  #brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  #brand .mark{width:18px;height:24px;flex:none}
+  #brand .mark .w{fill:#fff} #brand .mark .g{fill:var(--gold)}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
   #crumb{color:var(--dim);font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #crumb b{color:var(--txt);font-weight:600}
   .anim-toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);user-select:none;cursor:pointer}
   .switch{width:42px;height:24px;border-radius:14px;background:var(--panel2);position:relative;transition:.2s;border:1px solid var(--line)}
   .switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:.2s}
-  .switch.on{background:rgba(57,214,198,.25);border-color:var(--accent2)}
+  .switch.on{background:rgba(77,180,234,.25);border-color:var(--accent2)}
   .switch.on i{left:20px;background:var(--accent)}
   #stage{position:relative;flex:1;min-height:0}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -37,23 +40,23 @@
   .bod:hover{transform:translateY(-4px);border-color:var(--accent2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
   .bod .ic{font-size:40px}.bod .nm{font-weight:700;font-size:17px}.bod .sub{font-size:12px;color:var(--dim)}
   .bod.locked{opacity:.5;cursor:not-allowed}.bod.locked:hover{transform:none;border-color:var(--line);box-shadow:none}
-  .bod .tag{position:absolute;top:10px;right:10px;font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(57,214,198,.16);color:var(--accent)}
+  .bod .tag{position:absolute;top:10px;right:10px;font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(77,180,234,.16);color:var(--accent)}
   .bod.locked .tag{background:rgba(255,255,255,.08);color:var(--dim)}
   #controls{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:14px;flex-wrap:wrap;z-index:15;pointer-events:none}
   .ctl{pointer-events:auto;background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px 14px;border-radius:11px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.15s}
   .ctl:hover{border-color:var(--accent2);background:var(--panel2)}
-  .ctl.primary{background:var(--accent2);border-color:var(--accent);color:#06211e;font-weight:700}
+  .ctl.primary{background:var(--accent2);border-color:var(--accent);color:#04162b;font-weight:700}
   .ctl.ghost{background:rgba(14,17,22,.55)}
   .hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:15;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:7px 14px;border-radius:30px;font-size:12px;color:var(--dim);backdrop-filter:blur(6px);pointer-events:none;transition:.25s;white-space:nowrap}
   #cards{position:absolute;inset:0;background:rgba(8,11,15,.82);backdrop-filter:blur(4px);z-index:40;display:none;flex-direction:column}
   #cards.show{display:flex}
   .cards-top{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
-  .cards-top .loc{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--accent);background:rgba(57,214,198,.1);padding:4px 10px;border-radius:8px;border:1px solid var(--accent2)}
+  .cards-top .loc{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--accent);background:rgba(77,180,234,.1);padding:4px 10px;border-radius:8px;border:1px solid var(--accent2)}
   .cards-top .ttl{font-weight:700}.cards-top .sp{flex:1}
   .layout-toggle{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .layout-toggle button{background:var(--panel);border:0;color:var(--dim);width:40px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .layout-toggle button.active{background:var(--accent2);color:#06211e}
-  .layout-toggle button.active .logo4 span{background:#06211e}
+  .layout-toggle button.active{background:var(--accent2);color:#04162b}
+  .layout-toggle button.active .logo4 span{background:#04162b}
   .hz-ic{display:flex;flex-direction:column;gap:3px;width:16px}
   .hz-ic span{height:4px;border-radius:2px;background:currentColor}
   .cards-body{flex:1;overflow:auto;padding:16px;display:grid;gap:14px}
@@ -125,7 +128,7 @@
 <body>
 <div id="app">
   <div id="top">
-    <div id="brand"><span class="dot"></span><span class="full">EDANMA</span> · Bodega 1</div>
+    <div id="brand"><svg class="mark" viewBox="140 104 232 304" aria-hidden="true" focusable="false"><rect class="w" x="148" y="112" width="64" height="288" rx="16"/><rect class="w" x="232" y="112" width="132" height="64" rx="16"/><rect class="g" x="232" y="224" width="84" height="64" rx="16"/><rect class="w" x="232" y="336" width="132" height="64" rx="16"/></svg><span class="full">EDANMA</span> · Bodega 1</div>
     <div id="crumb">—</div>
     <button id="btnDatos" type="button"><span class="st"></span><span id="btnDatosTxt">Datos</span></button>
     <div class="anim-toggle" id="animToggle"><span>Animación 3D</span><div class="switch on" id="animSwitch"><i></i></div></div>
@@ -313,7 +316,7 @@ const M={}; // materiales compartidos
 function std(o){return new THREE.MeshStandardMaterial(o)}
 function init(){
   stageEl=document.getElementById('stage');
-  scene=new THREE.Scene(); scene.background=new THREE.Color(0x0e1116); scene.fog=new THREE.Fog(0x0e1116,16,34);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x07101f); scene.fog=new THREE.Fog(0x07101f,16,34);
   camera=new THREE.PerspectiveCamera(47,1,0.05,100);
   renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.outputEncoding=THREE.sRGBEncoding;
