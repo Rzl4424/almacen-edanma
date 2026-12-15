@@ -10574,11 +10574,15 @@ const SB_TABLE = 'almacen_docs', SB_LIB = location.protocol !== 'file:' ? 'lib/s
 const sbConf = () => { const url = lsGet('almacen:sbUrl'), key = lsGet('almacen:sbKey'); return url && key ? {url, key} : null; };
 function loadSupabaseLib() {
   if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
-  return new Promise((res, rej) => {
+  const porScript = () => new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = SB_LIB;
-    s.onload = () => window.supabase ? res(window.supabase) : rej(new Error('lib'));
-    s.onerror = () => rej(new Error('lib')); document.head.appendChild(s);
+    s.onload = () => window.supabase ? res(window.supabase) : rej(new Error('el script cargó pero no definió supabase'));
+    s.onerror = () => rej(new Error('el script no se pudo cargar')); document.head.appendChild(s);
   });
+  // Plan B: bajar el texto de la librería y ejecutarlo (por si el navegador de la app rechaza el <script>).
+  const porTexto = () => fetch(SB_LIB).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(t => { (0, eval)(t); if (!(window.supabase && window.supabase.createClient)) throw new Error('se ejecutó pero no definió supabase'); return window.supabase; });
+  return porScript().catch(e1 => porTexto().catch(e2 => { throw new Error('lib (' + e1.message + '; plan B: ' + (e2 && e2.message || e2) + ')'); }));
 }
 // Sin señal: se trabaja con la última copia guardada y los cambios esperan en una cola que se sube sola al volver internet.
 const isNetErr = e => navigator.onLine === false || /fetch|network|load failed|timed? ?out|ECONN/i.test(String((e && (e.message || e.details)) || e || ''));
@@ -10945,7 +10949,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.15-0035';
+const APP_VERSION = '2026.12.15-0055';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
