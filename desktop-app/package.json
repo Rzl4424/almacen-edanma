@@ -28,7 +28,8 @@
       "allowToChangeInstallationDirectory": false,
       "deleteAppDataOnUninstall": false,
       "shortcutName": "Almacén EDANMA",
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
+      "runAfterFinish": true,
       "createStartMenuShortcut": true
     }
   }
