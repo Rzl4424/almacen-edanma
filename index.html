@@ -195,6 +195,7 @@ tr.open .chev{transform:rotate(90deg)}
 .totbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:14px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-2)}
 .totbox b{font-variant-numeric:tabular-nums}
 .msg{margin-top:12px;padding:10px 12px;border-radius:var(--radius);background:var(--bad-bg);color:var(--bad);font-size:14px}
+.msg.warn{background:var(--warn-bg);color:var(--warn)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin-bottom:14px}
 .kv dt{color:var(--muted)} .kv dd{margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -10906,9 +10907,9 @@ function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
   $('#toast-root').appendChild(t); setTimeout(() => t.remove(), 3800);
 }
-function askConfirm(title, text, okLabel, danger) {
+function askConfirm(title, text, okLabel, danger, aviso) {
   return new Promise(res => {
-    const m = openModal(`<div class="modal-head"><h2>${esc(title)}</h2></div><div class="modal-body"><p style="margin:0">${esc(text)}</p></div>
+    const m = openModal(`<div class="modal-head"><h2>${esc(title)}</h2></div><div class="modal-body"><p style="margin:0">${esc(text)}</p>${aviso ? `<div class="msg warn" role="alert">${esc(aviso)}</div>` : ''}</div>
       <div class="modal-foot"><button class="btn" type="button" data-c="0">Cancelar</button><button class="btn ${danger ? 'danger' : 'primary'}" type="button" data-c="1">${esc(okLabel)}</button></div>`, {sticky: true});
     m.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; closeModal(); res(b.dataset.c === '1'); });
   });
@@ -10949,7 +10950,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.15-2025';
+const APP_VERSION = '2026.12.15-2305';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11104,6 +11105,7 @@ function refreshStock() {
   const q = S.ui.q.trim().toLowerCase();
   let nProd = 0, nLots = 0, porCad = 0, vencidos = 0, faltantes = 0, bajos = 0;
   for (const p of S.inv.byProd.values()) {
+    if (!S.productos.has(p.pid)) continue; // producto eliminado del catálogo: no cuenta (igual que en la tabla)
     if (p.total > 0) nProd++;
     for (const l of p.lots) {
       if (l.qty > 0) { nLots++; if (l.caducidad) { const d = daysUntil(l.caducidad); if (d < 0) vencidos++; else if (d <= 90) porCad++; } }
@@ -11626,9 +11628,11 @@ function openProd(id) {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'x') return closeModal();
     if (b.dataset.p === 'del') {
-      const usado = [...S.facturas.values()].some(f => (f.lineas || []).some(l => l.pid === p.id));
-      if (usado) return msg('No se puede eliminar: el producto ya tiene movimientos.');
-      if (!(await askConfirm('Eliminar producto', `Se quita "${p.nombre}" del catálogo.`, 'Eliminar', true))) return;
+      const nMov = [...S.facturas.values()].filter(f => (f.lineas || []).some(l => l.pid === p.id)).length;
+      const stock = Number((S.inv.byProd.get(p.id) || {}).total) || 0;
+      const aviso = nMov ? `Atención: este producto tiene movimientos. Aparece en ${nMov} ${nMov === 1 ? 'documento' : 'documentos'} de entradas o salidas${stock > 0 ? ` y hay ${fmtNum(stock)} ${p.unidad || 'PZA'} en existencia` : ''}. Los documentos no se borran, pero el producto deja de aparecer en Existencias y no se podrá usar en nuevas salidas${stock > 0 ? ', aunque la cantidad siga registrada' : ''}. Pierde también su ubicación, mínimo, precio y otros códigos. Para recuperarlo, créalo otra vez con el mismo código.` : '';
+      if (!(await askConfirm('Eliminar producto', `Se quita "${p.nombre}" (${p.codigo}) del catálogo.`, 'Sí, continuar', true, aviso))) return;
+      if (!(await askConfirm('Confirma otra vez', `¿Seguro que quieres eliminar "${p.nombre}"? Esta acción no se puede deshacer.`, 'Eliminar definitivamente', true))) return;
       try { await DB.collection('productos').doc(p.id).delete(); closeModal(); toast('Producto eliminado'); } catch (err) { msg(dbErr(err)); }
       return;
     }
