@@ -1,22 +1,56 @@
 // Almacén EDANMA para Windows: abre la misma app dentro de su propia ventana.
-// Sirve los archivos con un protocolo propio (app://almacen/) para que la cámara, el escáner
-// y el almacenamiento local funcionen igual que en el celular. No abre ningún servidor ni puerto.
-const { app, BrowserWindow, protocol, session, shell, Menu } = require('electron');
+// Sirve los archivos de la app desde un servidor local mínimo que SOLO escucha en esta PC (127.0.0.1),
+// para que la cámara, el escáner y el almacenamiento local funcionen igual que en el celular.
+const { app, BrowserWindow, session, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
 
 const WWW = path.join(__dirname, 'www');
-const ORIGEN = 'app://almacen';
-// En Windows el tipo de archivo sale del registro del sistema y puede variar: se fija aquí.
+// Puerto fijo: el almacenamiento local de la app (sesión, configuración) se guarda por dirección y puerto.
+const PUERTOS = [47821, 47822, 47823, 47824];
+let ORIGEN = '';
+let servidor = null;
+
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
 };
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
-]);
+function atender(req, res) {
+  const fin = (code, texto) => { res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8' }); res.end(texto); };
+  try {
+    // Solo la propia PC puede pedir archivos (protege contra páginas externas).
+    const host = String(req.headers.host || '');
+    if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host)) return fin(403, 'No permitido');
+    if (req.method !== 'GET' && req.method !== 'HEAD') return fin(405, 'No permitido');
+    let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (rel === '/' || rel === '') rel = '/index.html';
+    const full = path.normalize(path.join(WWW, rel));
+    if (!full.startsWith(WWW + path.sep)) return fin(403, 'No permitido');
+    fs.readFile(full, (err, buf) => {
+      if (err) return fin(err.code === 'ENOENT' ? 404 : 500, 'No se pudo leer ' + rel + ': ' + (err.code || err.message));
+      res.writeHead(200, {
+        'content-type': TIPOS[path.extname(full).toLowerCase()] || 'application/octet-stream',
+        'content-length': buf.length, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    });
+  } catch (e) { fin(400, 'Solicitud no válida'); }
+}
+
+function iniciarServidor() {
+  return new Promise((resolve, reject) => {
+    let i = 0;
+    const intentar = () => {
+      const srv = http.createServer(atender);
+      srv.once('error', e => { if (e.code === 'EADDRINUSE' && i < PUERTOS.length - 1) { i++; intentar(); } else reject(e); });
+      srv.listen(PUERTOS[i], '127.0.0.1', () => { servidor = srv; resolve(PUERTOS[i]); });
+    };
+    intentar();
+  });
+}
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -41,27 +75,15 @@ function crearVentana() {
   win.on('closed', () => { win = null; });
 }
 
-app.whenReady().then(() => {
-  // Archivos de la app: solo se sirve lo que está dentro de www/.
-  protocol.handle('app', (req) => {
-    const u = new URL(req.url);
-    let rel = decodeURIComponent(u.pathname);
-    if (rel === '/' || rel === '') rel = '/index.html';
-    const full = path.normalize(path.join(WWW, rel));
-    if (!full.startsWith(WWW + path.sep)) return new Response('No permitido', { status: 403 });
-    // Se lee el archivo completo y se entrega tal cual (más simple y seguro que pasarlo como flujo).
-    return fs.promises.readFile(full).then(buf => {
-      const tipo = TIPOS[path.extname(full).toLowerCase()] || 'application/octet-stream';
-      return new Response(buf, { status: 200, headers: { 'content-type': tipo, 'content-length': String(buf.length), 'cache-control': 'no-cache' } });
-    }).catch(e => new Response('No se pudo leer ' + rel + ': ' + (e && e.code || e && e.message || e), { status: e && e.code === 'ENOENT' ? 404 : 500 }));
-  });
+app.whenReady().then(async () => {
+  try { ORIGEN = 'http://127.0.0.1:' + await iniciarServidor(); }
+  catch (e) { require('electron').dialog.showErrorBox('Almacén EDANMA', 'No se pudo iniciar la app: ' + (e.code || e.message)); return app.quit(); }
 
   // La cámara se permite solo para la propia app (escáner de códigos).
-  const ok = (wc, perm, cb, det) => {
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, det) => {
     const url = (det && (det.requestingUrl || det.securityOrigin)) || (wc && wc.getURL()) || '';
     cb(perm === 'media' && url.startsWith(ORIGEN));
-  };
-  session.defaultSession.setPermissionRequestHandler(ok);
+  });
   session.defaultSession.setPermissionCheckHandler((wc, perm, origin) => perm === 'media' && String(origin).startsWith(ORIGEN));
 
   const plantilla = [
@@ -72,4 +94,4 @@ app.whenReady().then(() => {
   crearVentana();
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (servidor) servidor.close(); app.quit(); });
