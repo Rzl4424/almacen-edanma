@@ -54,6 +54,15 @@ function iniciarServidor() {
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
+// El User-Agent por defecto lleva el nombre de la app ("Almacén"). Chromium manda
+// la "é" como un byte suelto (no UTF-8) y Supabase Auth lo rechaza al guardar la
+// sesión: la contraseña era correcta pero el inicio de sesión fallaba con error 500.
+// Por eso el User-Agent se manda siempre solo con caracteres ASCII.
+function uaAscii(ua) {
+  return String(ua).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '');
+}
+app.userAgentFallback = uaAscii(app.userAgentFallback);
+
 let win = null;
 function crearVentana() {
   win = new BrowserWindow({
@@ -78,6 +87,8 @@ function crearVentana() {
 app.whenReady().then(async () => {
   try { ORIGEN = 'http://127.0.0.1:' + await iniciarServidor(); }
   catch (e) { require('electron').dialog.showErrorBox('Almacén EDANMA', 'No se pudo iniciar la app: ' + (e.code || e.message)); return app.quit(); }
+
+  session.defaultSession.setUserAgent(uaAscii(session.defaultSession.getUserAgent()));
 
   // La cámara se permite solo para la propia app (escáner de códigos).
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, det) => {
