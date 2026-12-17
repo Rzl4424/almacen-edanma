@@ -18,3 +18,6 @@ Ideas de mejora de la interfaz. Ninguna cambia datos ni permisos; las dos primer
 
 ## APK
 9. **Aviso de actualización dentro del APK** cuando haya una versión nueva.
+
+## Ubicaciones
+10. **Aceptar PT (plataforma) y RF (repisa flotante) en la ubicación**, además de RP. Hoy la captura solo reconoce Bodega, Cuarto, Anaquel y Repisa (`B01-C02-A03-RP1`) y borra en silencio el PT o RF que se escriba. El visor 3D ya los entiende (`B01-C02-PT01`, `B01-C02-RF01`); falta la captura (`UBI`, `parseUbi`) y las tarjetas de ubicación.
