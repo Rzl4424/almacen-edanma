@@ -10952,7 +10952,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.17-1450';
+const APP_VERSION = '2026.12.17-1505';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11670,9 +11670,61 @@ function refreshTerc() {
   const list = [...agg.values()].sort((a, b) => b.total - a.total || b.n - a.n);
   const max = Math.max(1, ...list.map(a => a.total));
   body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>${tipo === 'proveedor' ? 'Proveedor' : 'Cliente'}</th><th>RFC</th><th class="num">Documentos</th><th>${tipo === 'proveedor' ? 'Comprado' : 'Vendido'}</th><th>Último</th>${tipo === 'proveedor' ? '<th>Prefijo</th>' : ''}<th></th></tr></thead><tbody>${list.map(a => `
-    <tr><td>${esc(a.t.nombre || '—')}</td><td class="mono">${esc(a.t.rfc || '')}</td><td class="num">${a.n}</td><td style="min-width:150px">${fmtCur(a.total, S.ui.ver)}<span class="bar" style="width:${Math.round(a.total / max * 100)}%"></span></td><td>${fmtDate(a.last)}</td>${tipo === 'proveedor' ? `<td class="mono">${esc(a.t.prefijo || '—')}</td>` : ''}
-    <td class="num">${S.terceros.has(a.t.id) ? `<button class="btn sm" type="button" data-act="edit-terc" data-id="${esc(a.t.id)}">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    <tr class="clickable" data-act="ver-terc" data-id="${esc(a.t.id)}"><td>${esc(a.t.nombre || '—')}</td><td class="mono">${esc(a.t.rfc || '')}</td><td class="num">${a.n}</td><td style="min-width:150px">${fmtCur(a.total, S.ui.ver)}<span class="bar" style="width:${Math.round(a.total / max * 100)}%"></span></td><td>${fmtDate(a.last)}</td>${tipo === 'proveedor' ? `<td class="mono">${esc(a.t.prefijo || '—')}</td>` : ''}
+    <td class="num"><button class="btn sm" type="button" data-act="ver-terc" data-id="${esc(a.t.id)}">Productos</button> ${S.terceros.has(a.t.id) ? `<button class="btn sm" type="button" data-act="edit-terc" data-id="${esc(a.t.id)}">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty"><h3>${tipo === 'proveedor' ? 'Aún no hay proveedores' : 'Aún no hay clientes'}</h3><p>Se agregan solos al capturar ${tipo === 'proveedor' ? 'entradas' : 'salidas'}. La lista se ordena por monto.</p></div>`;
+}
+// Productos de un proveedor (lo que le hemos comprado) o de un cliente (lo que nos compra), con orden elegible.
+const TERC_ORD = [['mas', 'Más comprados primero'], ['menos', 'Menos comprados primero'], ['ultima', 'Última compra (más reciente primero)'], ['primera', 'Primera compra (más antigua primero)']];
+function tercProductos(id) {
+  const base = S.terceros.get(id), todos = activeDocs().filter(f => f.terceroId === id);
+  if (!base && !todos.length) return null;
+  const tipo = base ? base.tipo : (todos[0].tipo === 'entrada' ? 'proveedor' : 'cliente'), ft = tipo === 'proveedor' ? 'entrada' : 'salida';
+  const docs = todos.filter(f => f.tipo === ft), agg = new Map();
+  for (const f of docs) {
+    const seen = new Set(), fe = f.fecha || '';
+    for (const l of (f.lineas || [])) {
+      const p = S.productos.get(l.pid), key = l.pid || normId(l.codigo);
+      let a = agg.get(key);
+      if (!a) { a = {codigo: (p && p.codigo) || l.codigo || '', nombre: (p && p.nombre) || l.descripcion || '', unidad: (p && p.unidad) || l.unidad || '', qty: 0, docs: 0, monto: 0, first: '', last: ''}; agg.set(key, a); }
+      const q = Number(l.cantidad) || 0; a.qty += q;
+      if (!seen.has(key)) { seen.add(key); a.docs++; }
+      if (fe && (!a.first || fe < a.first)) a.first = fe;
+      if (fe > a.last) a.last = fe;
+      const imp = q * (Number(l.precio) || 0);
+      if (imp) { const v = convAmt(imp, curOf(f), f.tc); a.monto += v == null ? imp : v; }
+    }
+  }
+  const nombre = (base && base.nombre) || (docs[0] && docs[0].terceroNombre) || '—';
+  return {tipo, nombre, rfc: (base && base.rfc) || (docs[0] && docs[0].terceroRfc) || '', ndocs: docs.length, prods: [...agg.values()]};
+}
+function tercOrdenar(prods, ord) {
+  const cmpN = (a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es');
+  const f = {
+    mas: (a, b) => b.qty - a.qty || b.docs - a.docs || cmpN(a, b),
+    menos: (a, b) => a.qty - b.qty || a.docs - b.docs || cmpN(a, b),
+    ultima: (a, b) => b.last.localeCompare(a.last) || cmpN(a, b),
+    primera: (a, b) => (a.first || '9999').localeCompare(b.first || '9999') || cmpN(a, b)
+  }[ord] || (() => 0);
+  return prods.slice().sort(f);
+}
+function openTercProds(id) {
+  const d = tercProductos(id); if (!d) return;
+  const esP = d.tipo === 'proveedor';
+  const m = openModal(`<div class="modal-head"><h2>${esP ? 'Productos comprados a' : 'Productos que compra'} ${esc(d.nombre)}</h2><button class="icon-btn" type="button" data-p="x" aria-label="Cerrar">✕</button></div>
+    <div class="modal-body"><p class="note mono" style="margin-top:0">${esc(d.rfc || 'Sin RFC')}</p>
+    <div class="toolbar"><label for="tp-ord" style="margin-right:8px">Ordenar por</label><select id="tp-ord">${TERC_ORD.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><span class="note" style="margin-left:12px">${d.prods.length} ${d.prods.length === 1 ? 'producto distinto' : 'productos distintos'} · ${d.ndocs} ${d.ndocs === 1 ? 'documento' : 'documentos'}</span></div>
+    <div id="tp-body"></div></div>
+    <div class="modal-foot"><button class="btn" type="button" data-p="x">Cerrar</button></div>`, {wide: true});
+  const draw = ord => {
+    const list = tercOrdenar(d.prods, ord);
+    m.querySelector('#tp-body').innerHTML = list.length ? `<div class="tablewrap"><table class="tbl inner"><thead><tr><th>Código</th><th>Producto</th><th class="num">Cantidad</th><th class="num">Compras</th><th>Primera compra</th><th>Última compra</th><th class="num">Monto</th></tr></thead><tbody>${list.map(a => `
+      <tr><td class="mono">${esc(a.codigo)}</td><td>${esc(a.nombre)}</td><td class="num">${fmtNum(a.qty)} ${esc(a.unidad)}</td><td class="num">${a.docs}</td><td>${fmtDate(a.first)}</td><td>${fmtDate(a.last)}</td><td class="num">${a.monto ? fmtCur(r2(a.monto), S.ui.ver) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty"><h3>Sin productos todavía</h3><p>${esP ? 'No hay entradas registradas con este proveedor.' : 'No hay salidas registradas a este cliente.'}</p></div>`;
+  };
+  draw('mas');
+  m.addEventListener('click', e => { if (e.target.closest('[data-p="x"]')) closeModal(); });
+  m.querySelector('#tp-ord').addEventListener('change', e => draw(e.target.value));
 }
 function openTerc(id) {
   const t = S.terceros.get(id); if (!t) return;
@@ -12341,6 +12393,7 @@ document.addEventListener('click', e => {
     else if (a === 'new-prod') openProd();
     else if (a === 'edit-prod') openProd(t.dataset.id);
     else if (a === 'edit-terc') openTerc(t.dataset.id);
+    else if (a === 'ver-terc') openTercProds(t.dataset.id);
     else if (a === 'tc') openTC();
     else if (a === 'copy-stock') copyText(stockTSV(), 'Existencias copiadas. Pégalas en Excel.');
     else if (a === 'scan-q') scanCode('Buscar producto').then(code => {
