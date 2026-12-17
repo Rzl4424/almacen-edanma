@@ -133,6 +133,7 @@ tr.open .chev{transform:rotate(90deg)}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.nav-n{margin-left:4px;padding:0 7px;font-size:12px}
 .pill.bad{background:var(--bad-bg);color:var(--bad)}
 /* tarjeta de ubicación: B01-C02-A03-RP1 */
 .ubi{display:inline-flex;border:1px solid var(--accent);border-radius:6px;overflow:hidden;font-family:var(--font-mono);font-size:12px;white-space:nowrap;background:var(--accent-soft);vertical-align:middle}
@@ -10481,9 +10482,9 @@ const rand = () => (Date.now().toString(36) + Math.random().toString(36).slice(2
 const S = {
   tab: 'existencias', mode: 'init',
   productos: new Map(), terceros: new Map(), facturas: new Map(),
-  config: {nombre: '', rfc: ''},
+  config: {nombre: '', rfc: ''}, recol: {},
   loaded: {}, inv: {lots: new Map(), byProd: new Map()},
-  ui: {q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN'}
+  ui: {cadSel: new Set(), q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN'}
 };
 let DB = null, loadTimer = null;
 
@@ -10543,13 +10544,13 @@ const MODOS = {
 };
 const MOTIVOS = {
   entrada: ['Inventario inicial', 'Conteo físico (sobrante)', 'Devolución de cliente', 'Otro'],
-  salida: ['Merma o caducidad', 'Uso interno', 'Conteo físico (faltante)', 'Devolución a proveedor', 'Otro']
+  salida: ['Merma o caducidad', 'Recolección de caducos', 'Uso interno', 'Conteo físico (faltante)', 'Devolución a proveedor', 'Otro']
 };
 const docModo = f => f.modo || (f.sinFactura ? 'ajuste' : 'foto');
 const docResp = f => f.responsable || f.capturista || '';
 function docNumero(f) {
   const m = docModo(f);
-  if (m === 'ajuste') return 'Ajuste: ' + (f.motivo || '');
+  if (m === 'ajuste') return 'Ajuste: ' + (f.motivo || '') + (f.folio ? ' · Factura ' + f.folio : '');
   if (m === 'nota') return 'Nota ' + (f.folio || '');
   return f.folio || f.uuid || '';
 }
@@ -10928,8 +10929,11 @@ async function copyText(text, label) {
 }
 
 /* ============================ pestañas ============================ */
-const TABS = [['existencias', 'Existencias'], ['entradas', 'Entradas'], ['salidas', 'Salidas'], ['productos', 'Productos'], ['terceros', 'Proveedores y clientes']];
-function renderNav() { $('#nav').innerHTML = TABS.map(([id, t]) => `<button type="button" data-tab="${id}" ${S.tab === id ? 'aria-current="page"' : ''}>${t}</button>`).join(''); }
+const TABS = [['existencias', 'Existencias'], ['entradas', 'Entradas'], ['salidas', 'Salidas'], ['caducos', 'Caducos'], ['productos', 'Productos'], ['terceros', 'Proveedores y clientes']];
+function renderNav() {
+  const nCad = caducosPendientes().length;
+  $('#nav').innerHTML = TABS.map(([id, t]) => `<button type="button" data-tab="${id}" ${S.tab === id ? 'aria-current="page"' : ''}>${t}${id === 'caducos' && nCad ? ` <span class="pill bad nav-n" aria-label="${nCad} lotes">${nCad}</span>` : ''}</button>`).join('');
+}
 function renderBrand() { $('#brand-name').textContent = S.config.nombre || 'Configura tu empresa'; }
 function go(tab) { S.tab = tab; renderNav(); renderShell(); refresh(); try { history.replaceState(null, '', '#' + tab); } catch (e) {} }
 const spin = '<div class="empty">Cargando…</div>';
@@ -10953,7 +10957,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.16-2000';
+const APP_VERSION = '2026.12.16-2125';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11041,6 +11045,12 @@ function renderShell() {
       <button class="btn primary" type="button" data-act="new-${tipo}">${tipo === 'entrada' ? 'Nueva entrada' : 'Nueva salida'}</button></div>
       <div class="toolbar"><input id="mq" type="search" placeholder="Buscar por número, ${tipo === 'entrada' ? 'proveedor' : 'cliente'}, producto o lote" aria-label="Buscar" value="${esc(S.ui.mq[tipo])}"></div>
       <div id="mov-body">${spin}</div></section>`;
+  } else if (t === 'caducos') {
+    v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Productos caducos</h2>
+      <button class="btn" type="button" data-act="cad-prog">Programar recolección</button>
+      <button class="btn primary" type="button" data-act="cad-reg">Registrar recolección</button></div>
+      <p class="note" style="margin:0 16px 12px">Aquí aparecen los lotes vencidos que todavía tienen existencia. Selecciona los lotes, programa la fecha en que pasa la empresa y, cuando se los lleven, registra la recolección: se descuentan del almacén y quedan en el historial.</p>
+      <div id="cad-body">${spin}</div></section>`;
   } else if (t === 'productos') {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Catálogo de productos</h2><button class="btn primary" type="button" data-act="new-prod">Nuevo producto</button></div>
       <div class="toolbar"><input id="pq" type="search" placeholder="Buscar por código, nombre o código alterno" aria-label="Buscar" value="${esc(S.ui.pq)}"></div><div id="prod-body">${spin}</div></section>`;
@@ -11056,6 +11066,7 @@ function refresh() {
   else if (t === 'entradas') refreshMov('entrada');
   else if (t === 'salidas') refreshMov('salida');
   else if (t === 'productos') refreshProd();
+  else if (t === 'caducos') refreshCad();
   else refreshTerc();
   v3dSync();
 }
@@ -11687,6 +11698,112 @@ function openProd(id) {
   });
 }
 
+/* ============================ caducos ============================ */
+const MOTIVO_RECOL = 'Recolección de caducos';
+function caducosPendientes() {
+  const hoy = todayISO(), out = [];
+  for (const x of S.inv.lots.values()) {
+    if (!(x.qty > 0) || !x.caducidad || x.caducidad >= hoy) continue;
+    const p = S.productos.get(x.pid); if (!p) continue;
+    const key = x.pid + '|' + x.lote;
+    out.push({key, x, p, prog: S.recol[key] || null});
+  }
+  return out.sort((a, b) => a.x.caducidad.localeCompare(b.x.caducidad) || a.p.codigo.localeCompare(b.p.codigo));
+}
+function refreshCad() {
+  const body = $('#cad-body'); if (!body) return;
+  const list = caducosPendientes(), keys = new Set(list.map(r => r.key));
+  for (const k of [...S.ui.cadSel]) if (!keys.has(k)) S.ui.cadSel.delete(k);
+  const sel = S.ui.cadSel, all = list.length && list.every(r => sel.has(r.key));
+  const pend = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="cad-all" aria-label="Seleccionar todos" ${all ? 'checked' : ''}></th><th>Código</th><th>Producto</th><th>Lote</th><th>Caducó</th><th class="num">Existencia</th><th>Ubicación</th><th>Recolección</th></tr></thead><tbody>${list.map(r => `
+    <tr><td><input type="checkbox" data-cad="${esc(r.key)}" aria-label="Seleccionar lote ${esc(r.x.lote)} de ${esc(r.p.nombre)}" ${sel.has(r.key) ? 'checked' : ''}></td>
+    <td class="mono">${esc(r.p.codigo)}</td><td>${esc(r.p.nombre)}</td><td class="mono">${esc(r.x.lote)}</td>
+    <td><span class="pill bad">${fmtDate(r.x.caducidad)}</span> <span class="muted">hace ${-daysUntil(r.x.caducidad)} d</span></td>
+    <td class="num">${fmtNum(r.x.qty)} ${esc(r.p.unidad || '')}</td><td>${ubiCard(r.p.ubicacion) || '<span class="muted">—</span>'}</td>
+    <td>${r.prog ? `<span class="pill ${r.prog.fecha < todayISO() ? 'bad' : 'warn'}">Programada ${fmtDate(r.prog.fecha)}</span>${r.prog.empresa ? `<div class="muted">${esc(r.prog.empresa)}</div>` : ''}` : '<span class="muted">Sin programar</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin:10px 16px">${sel.size ? `${sel.size} de ${list.length} lotes seleccionados.` : 'Selecciona uno o varios lotes para programar o registrar su recolección.'}</p>`
+    : `<div class="empty"><h3>No hay productos caducos pendientes</h3><p>Cuando un lote pase su fecha de caducidad y siga teniendo existencia, aparecerá aquí.</p></div>`;
+  const hist = activeDocs().filter(f => f.tipo === 'salida' && f.motivo === MOTIVO_RECOL).sort((a, b) => byDate(b, a));
+  const histHTML = hist.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha de recolección</th><th>Empresa</th><th class="num">Lotes</th><th class="num">Cantidad</th><th>Entregó</th></tr></thead><tbody>${hist.map(f => `
+    <tr class="clickable" data-act="detail" data-id="${esc(f.id)}"><td>${fmtDate(f.fecha)}</td><td>${esc(f.destino || '—')}</td><td class="num">${(f.lineas || []).length}</td>
+    <td class="num">${fmtNum((f.lineas || []).reduce((t, l) => r3(t + Number(l.cantidad || 0)), 0))}</td><td>${esc(f.responsable || '—')}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="note" style="margin:0 16px 16px">Todavía no hay recolecciones registradas.</p>';
+  body.innerHTML = pend + `<h3 class="sec-title" style="margin:20px 16px 8px">Historial de recolecciones</h3>` + histHTML;
+}
+function cadSeleccion() {
+  const list = caducosPendientes().filter(r => S.ui.cadSel.has(r.key));
+  if (!list.length) toast('Primero selecciona los lotes caducos.');
+  return list;
+}
+const empresasRecol = () => [...new Set([...Object.values(S.recol).map(r => r.empresa), ...activeDocs().filter(f => f.motivo === MOTIVO_RECOL).map(f => f.destino)].filter(Boolean))];
+async function guardarRecol(lotes) {
+  await DB.collection('config').doc('recolecciones').set(JSON.parse(JSON.stringify({lotes})));
+}
+function openCadProg() {
+  const list = cadSeleccion(); if (!list.length) return;
+  const prev = list.find(r => r.prog) || {};
+  const m = openModal(`<div class="modal-head"><h2>Programar recolección</h2><button class="icon-btn" type="button" data-c="x" aria-label="Cerrar">✕</button></div>
+    <div class="modal-body"><p style="margin-top:0">${list.length} ${list.length === 1 ? 'lote seleccionado' : 'lotes seleccionados'}. La existencia no cambia hasta que registres la recolección.</p>
+    <div class="fields" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label for="rc-f">Fecha de recolección</label><input id="rc-f" type="date" value="${esc((prev.prog && prev.prog.fecha) || '')}"></div>
+      <div class="field"><label for="rc-e">Empresa que recolecta</label><input id="rc-e" list="dl-recol" value="${esc((prev.prog && prev.prog.empresa) || '')}" autocomplete="off"><datalist id="dl-recol">${empresasRecol().map(e => `<option value="${esc(e)}">`).join('')}</datalist></div>
+    </div><div class="msg" id="rc-msg" hidden role="alert"></div></div>
+    <div class="modal-foot">${list.some(r => r.prog) ? '<button class="btn danger" type="button" data-c="del" style="margin-right:auto">Quitar programación</button>' : ''}<button class="btn" type="button" data-c="x">Cancelar</button><button class="btn primary" type="button" data-c="ok">Guardar</button></div>`);
+  const msg = t => { const e = m.querySelector('#rc-msg'); e.textContent = t; e.hidden = !t; };
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'x') return closeModal();
+    const lotes = Object.assign({}, S.recol);
+    if (b.dataset.c === 'del') { list.forEach(r => delete lotes[r.key]); }
+    else {
+      const fecha = m.querySelector('#rc-f').value, empresa = m.querySelector('#rc-e').value.trim();
+      if (!fecha) return msg('Escribe la fecha de recolección.');
+      list.forEach(r => { lotes[r.key] = {fecha, empresa}; });
+    }
+    try { await guardarRecol(lotes); closeModal(); toast(b.dataset.c === 'del' ? 'Programación quitada' : 'Recolección programada'); } catch (err) { msg(dbErr(err)); }
+  });
+}
+function openCadReg() {
+  const list = cadSeleccion(); if (!list.length) return;
+  const progs = list.map(r => r.prog).filter(Boolean), unica = progs.length === list.length && progs.every(x => x.fecha === progs[0].fecha && x.empresa === progs[0].empresa);
+  const fecha0 = unica && progs[0].fecha <= todayISO() ? progs[0].fecha : todayISO(), emp0 = (progs[0] && progs[0].empresa) || '';
+  const total = list.reduce((t, r) => r3(t + r.x.qty), 0);
+  const m = openModal(`<div class="modal-head"><h2>Registrar recolección</h2><button class="icon-btn" type="button" data-c="x" aria-label="Cerrar">✕</button></div>
+    <div class="modal-body">
+    <div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Lote</th><th class="num">Cantidad</th></tr></thead><tbody>${list.map(r => `<tr><td class="mono">${esc(r.p.codigo)}</td><td>${esc(r.p.nombre)}</td><td class="mono">${esc(r.x.lote)}</td><td class="num">${fmtNum(r.x.qty)} ${esc(r.p.unidad || '')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="fields" style="grid-template-columns:1fr 1fr;margin-top:12px">
+      <div class="field"><label for="rr-f">Fecha de recolección</label><input id="rr-f" type="date" max="${todayISO()}" value="${esc(fecha0)}"></div>
+      <div class="field"><label for="rr-e">Empresa que recolecta</label><input id="rr-e" list="dl-recol2" value="${esc(emp0)}" autocomplete="off"><datalist id="dl-recol2">${empresasRecol().map(e => `<option value="${esc(e)}">`).join('')}</datalist></div>
+      <div class="field"><label for="rr-r">Entregó</label><input id="rr-r" value="${esc(lsGet('almacen:resp:salida'))}" autocomplete="off"></div>
+      <div class="field"><label for="rr-o">Observaciones (opcional)</label><input id="rr-o" placeholder="Ej. número de manifiesto" autocomplete="off"></div>
+    </div>
+    <div class="msg warn" role="note">Se descuentan del almacén ${fmtNum(total)} unidades de ${list.length} ${list.length === 1 ? 'lote' : 'lotes'}. Queda registrado como salida por recolección y lo ves en el historial de esta pestaña y en Salidas.</div>
+    <div class="msg" id="rr-msg" hidden role="alert"></div></div>
+    <div class="modal-foot"><button class="btn" type="button" data-c="x">Cancelar</button><button class="btn primary" type="button" data-c="ok">Registrar y descontar</button></div>`, {sticky: true});
+  const msg = t => { const e = m.querySelector('#rr-msg'); e.textContent = t; e.hidden = !t; };
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'x') return closeModal();
+    const fecha = m.querySelector('#rr-f').value, empresa = m.querySelector('#rr-e').value.trim(), resp = m.querySelector('#rr-r').value.trim(), obs = m.querySelector('#rr-o').value.trim();
+    if (!fecha) return msg('Escribe la fecha de recolección.');
+    if (fecha > todayISO()) return msg('La fecha es futura. Para una fecha que todavía no llega usa Programar recolección.');
+    if (!empresa) return msg('Escribe la empresa que recolecta.');
+    b.disabled = true;
+    const doc = {tipo: 'salida', modo: 'ajuste', uuid: '', folio: '', fecha, fechaFactura: '', motivo: MOTIVO_RECOL, terceroId: '', terceroNombre: '', terceroRfc: '',
+      total: null, subtotal: null, moneda: 'MXN', tc: null, responsable: resp, creadaEn: new Date().toISOString(),
+      lineas: list.map(r => ({pid: r.p.id, codigo: r.p.codigo, descripcion: r.p.nombre, unidad: (r.p.unidad || '').toUpperCase(), cantidad: r.x.qty, lote: r.x.lote, caducidad: r.x.caducidad, precio: '', ubicacion: r.p.ubicacion || ''})),
+      area: '', solicitante: '', destino: empresa, motivoSalida: '', pedido: '', observaciones: obs};
+    try {
+      await DB.collection('facturas').doc('AJ-' + rand()).set(JSON.parse(JSON.stringify(doc)));
+      if (resp) try { localStorage.setItem('almacen:resp:salida', resp); } catch (err) {}
+      const lotes = Object.assign({}, S.recol); list.forEach(r => delete lotes[r.key]);
+      try { await guardarRecol(lotes); } catch (err) {}
+      list.forEach(r => S.ui.cadSel.delete(r.key));
+      closeModal(); toast('Recolección registrada');
+    } catch (err) { b.disabled = false; msg(dbErr(err)); }
+  });
+}
+
 /* ============================ proveedores y clientes ============================ */
 function refreshTerc() {
   const body = $('#terc-body'); if (!body) return;
@@ -11856,12 +11973,12 @@ function movHTML() {
       <div>
         <div class="fields">
           ${withModes('foto xml', `<label for="h-uuid">Folio fiscal</label><input id="h-uuid" class="mono" data-h="uuid" value="${esc(M.uuid)}" placeholder="9E91ED38-91F8-4569-9256-312FD35D3242" autocomplete="off">`).replace('class="field"', 'class="field span2"')}
-          ${withModes('foto xml nota', `<label for="h-folio" id="l-folio">Número de factura</label><input id="h-folio" data-h="folio" value="${esc(M.folio)}" autocomplete="off">`)}
+          ${withModes(isIn ? 'foto xml nota ajuste' : 'foto xml nota', `<label for="h-folio" id="l-folio">Número de factura</label><input id="h-folio" data-h="folio" value="${esc(M.folio)}" autocomplete="off">`)}
           ${isIn ? withModes('foto xml', `<label for="h-ff">Fecha de factura</label><input id="h-ff" type="date" data-h="fechaFactura" value="${esc(M.fechaFactura)}">`) : ''}
           ${withModes('foto xml nota ajuste', `<label for="h-fecha">${isIn ? 'Fecha de entrada' : 'Fecha de venta'}</label><input id="h-fecha" type="date" data-h="fecha" value="${esc(M.fecha)}">`)}
           ${withModes('ajuste', `<label for="h-motivo">Motivo</label><select id="h-motivo" data-h="motivo">${MOTIVOS[M.tipo].map(x => `<option ${x === M.motivo ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
           ${withModes('foto xml', `<label for="h-rfc">RFC del ${who}</label><input id="h-rfc" class="mono" data-h="rfc" value="${esc(M.rfc)}" autocomplete="off">`)}
-          ${withModes('foto xml nota', `<label for="h-nombre">${isIn ? 'Proveedor' : 'Cliente / destino'}</label><input id="h-nombre" data-h="nombre" value="${esc(M.nombre)}" list="${isIn ? 'dl-prov' : 'dl-cli'}" autocomplete="off">`).replace('class="field"', 'class="field span2"')}
+          ${withModes(isIn ? 'foto xml nota ajuste' : 'foto xml nota', `<label for="h-nombre" id="l-nombre">${isIn ? 'Proveedor' : 'Cliente / destino'}</label><input id="h-nombre" data-h="nombre" value="${esc(M.nombre)}" list="${isIn ? 'dl-prov' : 'dl-cli'}" autocomplete="off">`).replace('class="field"', 'class="field span2"')}
           ${isIn ? withModes('foto xml', `<label for="h-pref">Prefijo de códigos</label><input id="h-pref" class="mono" data-h="pref" value="${esc(M.pref)}" placeholder="Ej. MY" autocomplete="off" title="Se antepone a los códigos nuevos de este proveedor">`) : ''}
           ${withModes('foto xml', `<label for="h-total">Total de la factura</label><input id="h-total" type="number" step="0.01" min="0" inputmode="decimal" data-h="total" value="${esc(M.total)}" placeholder="0.00">`)}
           ${withModes('foto', `<label for="h-iva">IVA</label><select id="h-iva" data-h="iva"><option value="16">16% en todo</option><option value="0">Sin IVA</option><option value="none">No revisar total</option></select>`)}
@@ -11906,7 +12023,8 @@ function applyMode() {
   const isIn = M.tipo === 'entrada';
   M.el.querySelectorAll('[data-modes]').forEach(e => { e.hidden = !e.dataset.modes.split(' ').includes(M.modo); });
   M.el.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === M.modo)));
-  M.el.querySelector('#l-folio').textContent = M.modo === 'nota' ? 'No. de nota o ticket' : 'Número de factura';
+  M.el.querySelector('#l-folio').textContent = M.modo === 'nota' ? 'No. de nota o ticket' : M.modo === 'ajuste' ? 'No. de factura (opcional)' : 'Número de factura';
+  const ln = M.el.querySelector('#l-nombre'); if (ln && isIn) ln.textContent = M.modo === 'ajuste' ? 'Proveedor (opcional)' : 'Proveedor';
   if (M.modo === 'foto' && !M.ivaTouched) M.iva = '16';
   if (M.modo === 'xml') M.iva = 'none';
   const iva = M.el.querySelector('#h-iva'); if (iva) iva.value = M.iva;
@@ -12295,10 +12413,10 @@ function buildDoc() {
       lote: isIn ? normLote(L.lote) : L.lote, caducidad: isIn ? (L.caducidad || '') : '', precio: L.precio === '' ? '' : parseFloat(L.precio),
       ubicacion: isIn ? (ubi || p.ubicacion || '') : (p.ubicacion || '')});
   }
-  const tipoT = isIn ? 'proveedor' : 'cliente', nombre = modo === 'ajuste' ? '' : M.nombre.trim(), rfc = conFactura ? (M.rfc || '').trim().toUpperCase() : '';
+  const tipoT = isIn ? 'proveedor' : 'cliente', nombre = (modo === 'ajuste' && !isIn) ? '' : M.nombre.trim(), rfc = conFactura ? (M.rfc || '').trim().toUpperCase() : '';
   const tid = (nombre || rfc) ? (conFactura && rfc ? terceroId(tipoT, rfc) : currentTerceroId() || terceroId(tipoT, nombre)) : '';
   const tot = parseFloat(M.total);
-  const doc = {tipo: M.tipo, modo, uuid: conFactura ? M.uuid : '', folio: modo === 'ajuste' ? '' : M.folio.trim(), fecha: M.fecha,
+  const doc = {tipo: M.tipo, modo, uuid: conFactura ? M.uuid : '', folio: (modo === 'ajuste' && !isIn) ? '' : M.folio.trim(), fecha: M.fecha,
     fechaFactura: conFactura ? (isIn ? (M.fechaFactura || '') : M.fecha) : '', motivo: modo === 'ajuste' ? M.motivo : '',
     terceroId: tid, terceroNombre: nombre, terceroRfc: rfc,
     total: conFactura && tot >= 0 ? tot : (modo === 'nota' && M.subtotal ? r2(M.subtotal * 1.16) : null), subtotal: M.subtotal || null,
@@ -12366,6 +12484,8 @@ document.addEventListener('click', e => {
     else if (a === 'new-entrada') openMov('entrada', 'foto');
     else if (a === 'new-salida') openMov('salida', 'foto');
     else if (a === 'new-inicial') openMov('entrada', 'ajuste');
+    else if (a === 'cad-prog') openCadProg();
+    else if (a === 'cad-reg') openCadReg();
     else if (a === 'detail') openDetail(t.dataset.id);
     else if (a === 'new-prod') openProd();
     else if (a === 'edit-prod') openProd(t.dataset.id);
@@ -12390,7 +12510,11 @@ document.addEventListener('input', e => {
   else if (t.id === 'mq') { S.ui.mq[S.tab === 'entradas' ? 'entrada' : 'salida'] = t.value; refreshMov(S.tab === 'entradas' ? 'entrada' : 'salida'); }
   else if (t.id === 'pq') { S.ui.pq = t.value; refreshProd(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'agot') { S.ui.agotados = e.target.checked; refreshStock(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'agot') { S.ui.agotados = e.target.checked; refreshStock(); }
+  else if (e.target.id === 'cad-all') { S.ui.cadSel = e.target.checked ? new Set(caducosPendientes().map(x => x.key)) : new Set(); refreshCad(); }
+  else if (e.target.dataset && e.target.dataset.cad) { if (e.target.checked) S.ui.cadSel.add(e.target.dataset.cad); else S.ui.cadSel.delete(e.target.dataset.cad); refreshCad(); }
+});
 
 /* ============================ datos en vivo ============================ */
 function fillLists() {
@@ -12399,7 +12523,7 @@ function fillLists() {
   $('#dl-prov').innerHTML = t('proveedor'); $('#dl-cli').innerHTML = t('cliente');
 }
 function onData() {
-  computeInv(); fillLists(); refresh();
+  computeInv(); fillLists(); renderNav(); refresh();
   if (M) { M.inv = invForM(); if (M.tipo === 'salida') M.lineas.forEach((_, i) => updateRow(i)); }
 }
 function markLoaded(n, snap) {
@@ -12422,7 +12546,8 @@ function subscribe() {
   DB.collection('config').onSnapshot(snap => {
     const d = snap.docs.find(x => x.id === 'empresa');
     if (d) S.config = Object.assign({nombre: '', rfc: ''}, d.data());
-    markLoaded('config', snap); renderBrand(); renderFx(); refresh();
+    const rc = snap.docs.find(x => x.id === 'recolecciones'); S.recol = (rc && rc.data().lotes) || {};
+    markLoaded('config', snap); renderBrand(); renderFx(); renderNav(); refresh();
   }, onDbError);
 }
 async function init() {
