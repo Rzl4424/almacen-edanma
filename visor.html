@@ -204,6 +204,7 @@ const SALES=['Sulfato de sodio anhidro · saco 25 kg','Bicarbonato de sodio · s
 const GARRAFAS=['Agua desionizada · 20 L','Alcohol isopropílico · 20 L','Hipoclorito de sodio · 20 L','Ácido clorhídrico · 20 L'];
 const TAMBOS=['Sulfato de aluminio · tambo','Hidróxido de sodio en escamas · tambo'];
 function productosDe(code){if(STOCK[code])return STOCK[code];
+  if(/-RESCAD-\d+$/.test(code))return []; // sin relleno de ejemplo: solo lo que haya registrado
   if(/-PT\d+$/.test(code)){const r=rng(code);return [
     {nombre:GARRAFAS[0].split(' · ')[0],desc:'Garrafa 20 L',cant:16,tipo:'garrafa'},
     {nombre:SALES[0].split(' · ')[0],desc:'Saco 25 kg',cant:12,tipo:'saco'},
@@ -969,8 +970,27 @@ function fillPlataforma(f,c){
     if(cur>L/2)break}
   flushBatch(c);
 }
+// Repisa de caducos (B01-C02-RESCAD-01): contenedor rojo de residuos biológico-infecciosos y, junto a él, las cajas con producto caducado que haya registrado
+let BIO_TEX=null;
+function biohazardTex(){return BIO_TEX||(BIO_TEX=cnv(128,128,(x,w,h)=>{
+  x.fillStyle='#c42b2b';x.fillRect(0,0,w,h);x.strokeStyle='#7d1313';x.fillStyle='#7d1313';x.lineWidth=7;
+  x.beginPath();x.arc(w/2,h/2,9,0,Math.PI*2);x.stroke();
+  for(let i=0;i<3;i++){x.save();x.translate(w/2,h/2);x.rotate(i*Math.PI*2/3);
+    x.beginPath();x.arc(0,-27,19,0,Math.PI*2);x.stroke();
+    x.beginPath();x.moveTo(-9,-13);x.lineTo(9,-13);x.lineTo(0,-3);x.closePath();x.fill();x.restore()}
+  x.lineWidth=5;x.beginPath();x.arc(w/2,h/2,52,0,Math.PI*2);x.stroke()}))}
+function fillCaducos(f,c){
+  if(!M.rpbi)M.rpbi={body:std({color:0xc42b2b,roughness:.5}),lid:std({color:0xe08a8a,roughness:.25,transparent:true,opacity:.9}),sym:std({map:biohazardTex(),roughness:.55})};
+  const y0=.016,dep=f.dep,mk=(g,m,x,y,z)=>{const o=shadowOn(new THREE.Mesh(g,m));o.position.set(x,y,z);c.add(o);return o};
+  mk(box(.17,.25,.17),M.rpbi.body,-.1,y0+.125,0);
+  const sym=new THREE.Mesh(pln(.14,.14),M.rpbi.sym);sym.position.set(-.1,y0+.125,.0865);c.add(sym);
+  mk(cyl(.07,.075,.03,20),M.rpbi.lid,-.1,y0+.265,0);
+  const items=productosDe(rfCode(f)).filter(p=>p.cant>0),n=Math.min(4,items.length);BATCH=[];
+  for(let i=0;i<n;i++){const col=i%2,lv=Math.floor(i/2);boxF(.055+col*.1,y0+lv*.12,0,.09,.12,dep*.8,M.cardSide,M.blueTape)}
+  flushBatch(c)}
 function fillRF(f,c){
   if(f.style==='plataforma')return fillPlataforma(f,c);
+  if(f.style==='rescad')return fillCaducos(f,c);
   const L=f.len,dep=f.dep,hr=rng('colgante'+f.id+(f.room==='b1'?'':f.room)),fill=stockFill(rfCode(f),40);
   let xx=-L/2+.04; const lim=-L/2+.04+(L-.08)*fill, y0=.016, fz=dep/2;
   const lbl=(mat,w,h,x,y)=>{const m=new THREE.Mesh(pln(w,h),mat);m.position.set(x,y,0);return m};
@@ -1013,7 +1033,9 @@ function buildRF(f){
     hit.position.set(0,.5,0);hit.userData={rf:f.key,room:f.room};g.add(hit);rfHitboxes.push(hit);
     const glow=new THREE.Mesh(new THREE.BoxGeometry(L+.06,1.02,dep+.06),new THREE.MeshBasicMaterial({color:0xffe15a,transparent:true,opacity:0.16,depthWrite:false}));
     glow.position.copy(hit.position);glow.visible=false;g.add(glow);rfGlowOf[f.key]=glow;return}
-  if(f.style==='wood'){
+  if(f.style==='rescad'){
+    const lab=new THREE.Mesh(new THREE.PlaneGeometry(.2,.03),std({map:labelTex(rfCode(f)),roughness:.8}));lab.position.set(0,-.004,dep/2+.002);g.add(lab);
+  } else if(f.style==='wood'){
     const tex=T3.wood.clone();tex.needsUpdate=true;tex.repeat.set(L/0.8,1);
     const b=shadowOn(new THREE.Mesh(new THREE.BoxGeometry(L,.045,dep),std({map:tex,roughness:.45})));b.position.y=-.012;g.add(b);
     const lab=new THREE.Mesh(new THREE.PlaneGeometry(.16,.02),std({map:labelTex(rfCode(f)),roughness:.8}));lab.position.set(0,-.012,dep/2+.002);g.add(lab);
@@ -1033,6 +1055,8 @@ function buildRF(f){
 // --- registro de anaqueles y repisas de los dos cuartos ---
 function setupData(){
   BODEGA.anaqueles.forEach(a=>{a.room='b1';a.key='b1-'+a.n;a.wx=a.x;a.wz=a.pared==='Norte'?-HZ+a.d/2:HZ-a.d/2;a.rot=a.pared==='Norte'?0:Math.PI;a.face=1;a.perfil=PERFIL[a.n];ANAQ.push(a)});
+  // B01-C02-RESCAD-01: repisa de caducos = la de arriba del rack metálico angosto junto a la pared Este (el de buildDecor)
+  FLOT.push({key:'b1-RESCAD-01',id:'RESCAD-01',room:'b1',cx:HX-.17,cz:.3,len:.42,rot:-Math.PI/2,y:1.55,dep:.30,style:'rescad',tipo:'Repisa de caducos',donde:'Rack metálico junto a la pared Este, repisa de arriba'});
   BODEGA.flotantes.forEach(f=>{FLOT.push({key:'b1-'+f.id,id:f.id,room:'b1',cx:f.side*(HX-.17),cz:(f.z0+f.z1)/2,len:f.z1-f.z0,rot:f.side>0?-Math.PI/2:Math.PI/2,y:2.07,dep:.32,style:'b1',donde:f.donde})});
   B2DEF.forEach(d=>{const [wx,wz]=W2(d.lx,d.lz);ANAQ.push(Object.assign({},d,{room:'b2',key:'b2-'+d.n,wx,wz,face:1,perfil:PERFIL2[d.n]}))});
   const R=ROOMS.b2;
@@ -1220,7 +1244,7 @@ function vaciar(grp){grp.traverse(o=>{if(o.isMesh&&o.geometry&&!Object.values(G)
 function roomOfCode(code){return Object.values(ROOMS).find(R=>code.startsWith(R.prefix+'-'))}
 function refrescarUbicacion(code){
   const R=roomOfCode(code); if(!R)return;
-  const rf=code.match(/-((?:RF|PT)\d+)$/), an=code.match(/-A(\d+)-RP\d+$/);
+  const rf=code.match(/-((?:RF|PT)\d+|RESCAD-\d+)$/), an=code.match(/-A(\d+)-RP\d+$/);
   if(rf){const f=FLOT.find(x=>x.room===R.id&&x.id===rf[1]);if(!f)return;vaciar(rfContentsOf[f.key]);fillRF(f,rfContentsOf[f.key])}
   else if(an){const a=ANAQ.find(x=>x.room===R.id&&x.n===+an[1]);if(!a)return;vaciar(contentsOf[a.key]);fillAnaquel(a,contentsOf[a.key])}
   else return;
@@ -1263,9 +1287,9 @@ function renderTree(){const b=document.getElementById('treeBody');b.innerHTML=''
       ANAQ.filter(a=>a.room===R.id).forEach(a=>{const el=document.createElement('div');el.className='tcard';
         el.innerHTML=`<span class="k">A${String(a.n).padStart(2,'0')}</span><span class="t">Anaquel ${a.n}</span><span class="meta2">Pared ${a.pared} · ${a.repisas} repisas <span class="chev">›</span></span>`;
         el.onclick=()=>{treeA=a;treeLevel='repisas';renderTree()};b.appendChild(el)});
-      head(`${R.nombre} — Repisas flotantes y plataforma`);
+      head(`${R.nombre} — Repisas flotantes, plataforma y caducos`);
       FLOT.filter(f=>f.room===R.id).forEach(f=>{const el=document.createElement('div');el.className='tcard';
-        el.innerHTML=`<span class="k">${f.id}</span><span class="t">${f.tipo||'Repisa flotante'} ${f.id.slice(2)}</span><span class="meta2">${f.donde} <span class="chev">›</span></span>`;
+        el.innerHTML=`<span class="k">${f.id}</span><span class="t">${f.tipo||'Repisa flotante'} ${f.id.replace(/^[A-Z]+-?/,'')}</span><span class="meta2">${f.donde} <span class="chev">›</span></span>`;
         el.onclick=()=>openCardsRF(f.key);b.appendChild(el)})})}
   else{const back=document.createElement('div');back.className='tcard';back.style.borderStyle='dashed';
     back.innerHTML=`<span class="chev">‹</span><span class="t">Volver a anaqueles</span>`;back.onclick=()=>{treeLevel='anaqueles';renderTree()};b.appendChild(back);
@@ -1319,12 +1343,13 @@ let sb=null, sbCh=null, sbTimer=null, snapshot={};
 const normLote=s=>String(s||'').trim().toUpperCase()||'UNICO';
 const r3=n=>Math.round(n*1000)/1000;
 
-// misma lectura de ubicacion que la app, mas RF (repisa flotante) y PT (plataforma)
-function parseUbi(s){const o={b:'',c:'',a:'',rp:'',rf:'',pt:''};
-  for(const m of String(s||'').toUpperCase().matchAll(/(RF|PT|RP|B|C|A)\s*(\d+)/g))o[m[1].toLowerCase()]=m[2];
+// misma lectura de ubicacion que la app, mas RF (repisa flotante), PT (plataforma) y RESCAD (repisa de caducos)
+function parseUbi(s){const o={b:'',c:'',a:'',rp:'',rf:'',pt:'',rescad:''};
+  for(const m of String(s||'').toUpperCase().matchAll(/(RESCAD|RF|PT|RP|B|C|A)\s*-?\s*(\d+)/g))o[m[1].toLowerCase()]=m[2];
   return o}
 function codeFromUbi(s){const o=parseUbi(s); if(!o.b||!o.c)return '';
   const base=`B${o.b.padStart(2,'0')}-C${o.c.padStart(2,'0')}`;
+  if(o.rescad)return `${base}-RESCAD-${o.rescad.padStart(2,'0')}`;
   if(o.rf)return `${base}-RF${o.rf.padStart(2,'0')}`;
   if(o.pt)return `${base}-PT${o.pt.padStart(2,'0')}`;
   if(o.a&&o.rp)return `${base}-A${o.a.padStart(2,'0')}-RP${Number(o.rp)}`;
@@ -1364,7 +1389,8 @@ function construirStock(productos,facturas){
   for(const x of lotes.values()){
     if(x.qty<=0)continue;
     const p=productos.get(x.pid)||{};
-    const code=codeFromUbi(x.ubic||p.ubicacion||'');
+    const ov=(p.ubiLotes||{})[x.lote];
+    const code=codeFromUbi((ov&&(!x.sello||x.sello<=ov.en))?ov.ubi:(x.ubic||p.ubicacion||''));
     if(!code){sinUbic.push(p.codigo||x.pid);continue}
     (porCodigo[code]=porCodigo[code]||[]).push({
       nombre:p.nombre||p.codigo||x.pid,
@@ -1483,7 +1509,7 @@ window.setTodo=function(porCodigo){
 window.irA=function(code){
   try{
     const R=roomOfCode(code); if(!R)return false;
-    const an=code.match(/-A(\d+)-RP(\d+)$/), rf=code.match(/-((?:RF|PT)\d+)$/);
+    const an=code.match(/-A(\d+)-RP(\d+)$/), rf=code.match(/-((?:RF|PT)\d+|RESCAD-\d+)$/);
     if(an){const a=ANAQ.find(x=>x.room===R.id&&x.n===+an[1]); if(!a)return false;
       curRoom=R.id; focusAnaquel(a.key); openCards(a.key,+an[2]); return true}
     if(rf){const f=FLOT.find(x=>x.room===R.id&&x.id===rf[1]); if(!f)return false;

@@ -1,6 +1,6 @@
 // Almacén EDANMA: primero busca en internet (así siempre llega la versión nueva);
 // si no hay señal, abre la última copia guardada.
-const CACHE = 'almacen-2026.12.16-2140';
+const CACHE = 'almacen-2026.12.17-1534';
 const LIBS = 'almacen-lib-v1'; // librerías: no cambian entre versiones, se guardan una sola vez
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const LIB_FILES = ['lib/supabase.js', 'lib/jspdf.umd.min.js', 'lib/barcode-ponyfill.js', 'lib/zxing_reader.wasm', 'lib/three.min.js'];
