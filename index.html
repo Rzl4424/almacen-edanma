@@ -237,9 +237,12 @@ tr.open .chev{transform:rotate(90deg)}
 .upd .upd-txt b{font-size:19px;font-weight:700}
 .upd .upd-txt span{font-size:14px;opacity:.9}
 .upd .btn{flex:none;background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink);font-size:17px;font-weight:700;padding:12px 22px;border-radius:10px}
+.upd .upd-acts{flex:none;display:flex;gap:8px}
+.upd a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.upd .btn.soft{background:transparent;color:var(--accent-ink);border-color:var(--accent-ink);font-weight:600}
 @keyframes upd-in{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes upd-pulse{0%,100%{box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 0 rgba(76,193,212,.6)}50%{box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 12px rgba(76,193,212,0)}}
-@media (max-width:760px){.upd{flex-wrap:wrap;bottom:12px;padding:16px}.upd .btn{width:100%}}
+@media (max-width:760px){.upd{flex-wrap:wrap;bottom:12px;padding:16px}.upd .btn{width:100%}.upd .upd-acts{width:100%}.upd .upd-acts .btn{flex:1}}
 @media (prefers-reduced-motion: reduce){.upd{animation:none}}
 
 /* ===== teléfonos y tablets ===== */
@@ -10950,7 +10953,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.15-2305';
+const APP_VERSION = '2026.12.16-1950';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -10973,6 +10976,37 @@ async function checkUpdate() {
     }
   } catch (e) {}
 }
+// Apps instaladas (Android y Windows): no se actualizan solas. Al abrir (y cada 6 horas) se revisa en GitHub
+// si hay una versión más nueva publicada y se avisa con un botón de descarga. Si no hay internet, no pasa nada.
+const ES_ESCRITORIO = !ES_NATIVA && /Electron\//.test(navigator.userAgent);
+const REPO_APP = 'Rzl4424/almacen-edanma';
+let updNativaVista = '', updNativaUltima = 0;
+const verNum = t => ((String(t || '').match(/\d{4}\.\d{2}\.\d{2}-\d{4}/) || [''])[0]);
+async function checkUpdateNativa(forzar) {
+  if ((!ES_NATIVA && !ES_ESCRITORIO) || APP_VERSION.startsWith('__') || document.querySelector('.upd')) return;
+  if (!forzar && Date.now() - updNativaUltima < 30 * 60 * 1000) return;
+  updNativaUltima = Date.now();
+  try {
+    const tag = ES_NATIVA ? 'apk-latest' : 'windows-latest';
+    const r = await fetch('https://api.github.com/repos/' + REPO_APP + '/releases/tags/' + tag, {headers: {Accept: 'application/vnd.github+json'}, cache: 'no-store'});
+    if (!r.ok) return;
+    const rel = await r.json(), nueva = verNum(rel.name) || verNum(rel.body);
+    if (!nueva || nueva <= APP_VERSION || nueva === updNativaVista) return;
+    const base = 'https://github.com/' + REPO_APP + '/releases/';
+    const asset = (rel.assets || []).map(a => a.browser_download_url).find(u => typeof u === 'string' && u.startsWith(base + 'download/'));
+    const url = asset || (base + 'tag/' + tag);
+    const d = document.createElement('div'); d.className = 'upd'; d.setAttribute('role', 'status');
+    d.innerHTML = '<div class="upd-ico" aria-hidden="true">↓</div><div class="upd-txt"><b>¡Hay una versión nueva de la app!</b><span></span></div><div class="upd-acts"><button class="btn soft" type="button">Ahora no</button><a class="btn" target="_blank" rel="noopener noreferrer">Descargar</a></div>';
+    d.querySelector('span').textContent = 'Versión ' + nueva + '. Descárgala y ábrela: se instala encima de la actual y tus datos no se pierden.';
+    d.querySelector('a').href = url;
+    d.querySelector('a').addEventListener('click', () => { updNativaVista = nueva; setTimeout(() => d.remove(), 300); });
+    d.querySelector('button').addEventListener('click', () => { updNativaVista = nueva; d.remove(); });
+    document.body.appendChild(d);
+  } catch (e) {}
+}
+setTimeout(() => checkUpdateNativa(true), 6000);
+setInterval(() => checkUpdateNativa(true), 6 * 60 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdateNativa(false); });
 // Botón "Instalar app" (Android, Chrome y Edge). En iPhone: Compartir > Agregar a inicio.
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); if ($('#inst-btn')) return;
