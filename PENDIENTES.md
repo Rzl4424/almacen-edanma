@@ -13,4 +13,3 @@ Ideas de mejora de la interfaz. Ninguna cambia datos ni permisos; las dos primer
 6. **Respaldo diario dentro de la app**. La copia nocturna a un repositorio privado ya funciona; falta que la app guarde una copia por su cuenta al abrirse.
 
 ## APK
-7. **Aviso de actualización dentro del APK** cuando haya una versión nueva.
