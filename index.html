@@ -150,6 +150,7 @@ tr.open .chev{transform:rotate(90deg)}
 .lines .ubi-line .hint{display:inline;margin:0 0 0 8px}
 .lines tr.ubi-row td{padding-top:0}
 .lines .ubi-line input{width:42px;padding:3px 4px;text-align:center}
+.lines .ubi-line select{width:auto;padding:3px 4px;font-size:12px}
 .ubi-tag{font-size:12px;font-weight:600;color:var(--accent);margin-right:4px}
 .bar{display:block;height:6px;border-radius:3px;background:var(--accent);margin-top:5px;min-width:2px}
 
@@ -10867,21 +10868,35 @@ const sortedProducts = () => [...S.productos.values()].sort((a, b) => String(a.c
 const terceroId = (tipo, key) => tipo + '-' + normId(key);
 const bajoMinimo = p => Number(p.minimo) > 0 && stockOf(p.id) <= Number(p.minimo);
 
-/* ============================ ubicación (B01-C02-A03-RP1) ============================ */
-// Orden fijo: Bodega (2 dígitos) - Cuarto (2) - Anaquel (2) - Repisa (1).
-const UBI = [['b', 'B', 2, 'Bodega'], ['c', 'C', 2, 'Cuarto'], ['a', 'A', 2, 'Anaquel'], ['rp', 'RP', 1, 'Repisa']];
-// Acepta "B01-C02-A03-RP1", "b1 c2 a3 rp1" o "B1C2A3RP1".
+/* ============================ ubicación ============================ */
+// Bodega (2 dígitos) - Cuarto (2) - lugar: Anaquel A (2) + Repisa RP (1), Repisa flotante RF (2) o Plataforma PT (2).
+// Ejemplos: B01-C02-A03-RP1 · B01-C01-RF03 · B01-C01-PT01 (los mismos códigos que usa el visor 3D).
+const UBI_TIPOS = [['A', 'Anaquel'], ['RF', 'Repisa flotante'], ['PT', 'Plataforma']];
+const ubiTipoNom = t => (UBI_TIPOS.find(x => x[0] === t) || UBI_TIPOS[0])[1];
+// Acepta "B01-C02-A03-RP1", "b1 c2 a3 rp1", "B1C1RF3" o "b01 c01 pt1".
 function parseUbi(s) {
-  const o = {b: '', c: '', a: '', rp: ''};
-  for (const m of String(s || '').toUpperCase().matchAll(/(RP|B|C|A)\s*(\d+)/g)) o[m[1].toLowerCase()] = m[2];
+  const o = {b: '', c: '', t: 'A', n: '', rp: ''};
+  for (const m of String(s || '').toUpperCase().matchAll(/(RF|PT|RP|B|C|A)\s*(\d+)/g)) {
+    const k = m[1];
+    if (k === 'B') o.b = m[2]; else if (k === 'C') o.c = m[2]; else if (k === 'RP') o.rp = m[2]; else { o.t = k; o.n = m[2]; }
+  }
+  if (o.t !== 'A') o.rp = '';
   return o;
 }
+function ubiParts(o) {
+  const v = (x, n) => String(x).padStart(n, '0'), out = [];
+  if (o.b !== '' && o.b != null) out.push(['B', v(o.b, 2), 'Bodega']);
+  if (o.c !== '' && o.c != null) out.push(['C', v(o.c, 2), 'Cuarto']);
+  if (o.n !== '' && o.n != null) out.push([o.t || 'A', v(o.n, 2), ubiTipoNom(o.t || 'A')]);
+  if ((o.t || 'A') === 'A' && o.rp !== '' && o.rp != null) out.push(['RP', v(o.rp, 1), 'Repisa']);
+  return out;
+}
 const normUbi = s => fmtUbi(parseUbi(s));
-function fmtUbi(o) { return UBI.filter(([k]) => o[k] !== '' && o[k] != null).map(([k, pre, n]) => pre + String(o[k]).padStart(n, '0')).join('-'); }
+function fmtUbi(o) { return ubiParts(o).map(([pre, val]) => pre + val).join('-'); }
 function ubiCard(s, lg) {
-  const o = parseUbi(s), parts = UBI.filter(([k]) => o[k] !== '');
+  const parts = ubiParts(parseUbi(s));
   if (!parts.length) return '';
-  return `<span class="ubi ${lg ? 'lg' : ''}" title="${esc(parts.map(([k, pre, n, nom]) => nom + ' ' + o[k].padStart(n, '0')).join(' · '))}">${parts.map(([k, pre, n]) => `<span><i>${pre}</i>${esc(o[k].padStart(n, '0'))}</span>`).join('')}</span>`;
+  return `<span class="ubi ${lg ? 'lg' : ''}" title="${esc(parts.map(([pre, val, nom]) => nom + ' ' + val).join(' · '))}">${parts.map(([pre, val]) => `<span><i>${pre}</i>${esc(val)}</span>`).join('')}</span>`;
 }
 
 function cadPill(iso) {
@@ -10957,7 +10972,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.16-2125';
+const APP_VERSION = '2026.12.16-2140';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11662,7 +11677,7 @@ function openProd(id) {
     <div class="field" style="grid-column:1/-1"><label for="p-ali">Otros códigos del mismo producto (separados por coma)</label><input id="p-ali" class="mono" value="${esc(p ? (p.alias || []).join(', ') : '')}" placeholder="Por ejemplo, el código con que lo factura otro proveedor"></div>
     <div class="field"><label for="p-mon">Moneda del producto</label><select id="p-mon"><option value="MXN" ${curOf(p) === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${curOf(p) === 'USD' ? 'selected' : ''}>USD (dólares)</option></select></div>
     <div class="field"><label for="p-pre">Precio de lista</label><input id="p-pre" type="number" min="0" step="any" inputmode="decimal" value="${esc(p && Number(p.precio) > 0 ? p.precio : '')}" placeholder="Opcional"></div>
-    <div class="field" style="grid-column:1/-1"><label>Ubicación en almacén (Bodega - Cuarto - Anaquel - Repisa)</label>
+    <div class="field" style="grid-column:1/-1"><label>Ubicación en almacén (Bodega - Cuarto - Anaquel y repisa, Repisa flotante o Plataforma)</label>
       <div>${ubiCard(p && p.ubicacion, true) || '<span class="muted">Sin ubicación.</span>'} <span class="note">Se registra al capturar una entrada.</span></div></div></div>
     <p class="note">Con la existencia mínima, la app avisa cuando toca volver a pedir. El precio de lista se llena solo al capturar el producto, convertido a la moneda del documento con el tipo de cambio.</p>
     <div class="msg" id="p-msg" hidden role="alert"></div></div>
@@ -12053,7 +12068,12 @@ function lineRowHTML(i) {
   const price = `<td><input data-f="precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(L.precio)}" aria-label="Precio unitario"></td>`;
   const imp = '<td class="num calc" data-imp>—</td>';
   const u = parseUbi(L.ubicacion);
-  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${UBI.map(([k, pre, n, nom], j) => `<label title="${nom}">${nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('<span class="muted">-</span>')}<span class="hint" data-ubihint></span></div></td></tr>`;
+  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>`
+    + `<label title="Bodega">Bodega B<input data-u="b" class="mono" inputmode="numeric" maxlength="2" value="${esc(u.b)}" placeholder="01" aria-label="Bodega" autocomplete="off"></label><span class="muted">-</span>`
+    + `<label title="Cuarto">Cuarto C<input data-u="c" class="mono" inputmode="numeric" maxlength="2" value="${esc(u.c)}" placeholder="02" aria-label="Cuarto" autocomplete="off"></label><span class="muted">-</span>`
+    + `<label title="Tipo de lugar"><select data-ut aria-label="Tipo de lugar">${UBI_TIPOS.map(([k, nom]) => `<option value="${k}" ${u.t === k ? 'selected' : ''}>${nom} ${k}</option>`).join('')}</select><input data-u="n" class="mono" inputmode="numeric" maxlength="2" value="${esc(u.n)}" placeholder="${u.t === 'A' ? '03' : '01'}" aria-label="Número de ${ubiTipoNom(u.t)}" autocomplete="off"></label>`
+    + `<span data-rpwrap ${u.t === 'A' ? '' : 'hidden'}><span class="muted">-</span><label title="Repisa">Repisa RP<input data-u="rp" class="mono" inputmode="numeric" maxlength="1" value="${esc(u.rp)}" placeholder="1" aria-label="Repisa" autocomplete="off"></label></span>`
+    + `<span class="hint" data-ubihint></span></div></td></tr>`;
   if (isIn) return `<tr data-i="${i}">${code}<td><input data-f="descripcion" value="${esc(L.descripcion)}" aria-label="Descripción"></td><td><input data-f="unidad" value="${esc(L.unidad)}" aria-label="Unidad" placeholder="PZA"></td>${qty}
     <td><input data-f="lote" class="mono" value="${esc(L.lote)}" aria-label="Lote" autocomplete="off"></td><td><input data-f="caducidad" type="date" value="${esc(L.caducidad)}" aria-label="Caducidad"><span class="hint" data-lothint></span></td>${price}${imp}
     <td><div class="acts"><button class="icon-btn" type="button" data-mv="dup" title="Mismo producto, otro lote" aria-label="Duplicar renglón">⧉</button><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></div></td></tr>${ubiRow}`;
@@ -12075,8 +12095,9 @@ function updateRow(i) {
       if (!L.descripcion) { L.descripcion = p.nombre; tr.querySelector('[data-f="descripcion"]').value = p.nombre; }
       if (!L.unidad && p.unidad) { L.unidad = p.unidad; tr.querySelector('[data-f="unidad"]').value = p.unidad; }
       if (!L.ubicacion && !L.ubiTouched && p.ubicacion) {
-        L.ubicacion = p.ubicacion; const o = parseUbi(p.ubicacion);
-        M.el.querySelectorAll(`tr[data-ui="${i}"] [data-u]`).forEach(x => { x.value = o[x.dataset.u]; });
+        L.ubicacion = p.ubicacion; const o = parseUbi(p.ubicacion), ur = M.el.querySelector(`tr[data-ui="${i}"]`);
+        ur.querySelectorAll('[data-u]').forEach(x => { x.value = o[x.dataset.u]; });
+        ur.querySelector('[data-ut]').value = o.t; ur.querySelector('[data-rpwrap]').hidden = o.t !== 'A';
       }
     } else if (L.codigo.trim()) { const fc = conPrefijo(L.codigo); msg = fc !== L.codigo.trim().toUpperCase() ? 'Nuevo: se guarda como ' + fc : 'Producto nuevo'; cls = 'warn'; }
     hint.textContent = msg; hint.className = 'hint ' + cls;
@@ -12089,7 +12110,7 @@ function updateRow(i) {
     } else lh.textContent = '';
     const uh = M.el.querySelector(`tr[data-ui="${i}"] [data-ubihint]`), u = String(L.ubicacion || '').trim(), nu = normUbi(u);
     uh.className = 'hint';
-    if (u && !nu) { uh.textContent = 'Formato: B01-C02-A03-RP1'; uh.classList.add('bad'); }
+    if (u && !nu) { uh.textContent = 'Formato: B01-C02-A03-RP1, B01-C01-RF03 o B01-C01-PT01'; uh.classList.add('bad'); }
     else if (nu && p && p.ubicacion && nu !== p.ubicacion) { uh.textContent = 'Antes estaba en ' + p.ubicacion + '; se cambia a ' + nu; uh.classList.add('warn'); }
     else if (nu && p && nu === p.ubicacion) { uh.textContent = 'Ubicación registrada'; uh.classList.add('ok'); }
     else uh.textContent = nu ? 'Se guarda en ' + nu : '';
@@ -12217,10 +12238,13 @@ function setField(sel, key, v) { M[key] = v; const el = M.el.querySelector(sel);
 
 function onMovInput(e) {
   const t = e.target;
-  if (t.dataset.u) {
+  if (t.dataset.u || t.hasAttribute('data-ut')) {
     const tr = t.closest('tr'), i = +tr.dataset.ui, L = M.lineas[i], o = {};
-    t.value = t.value.replace(/\D/g, '');
+    if (t.dataset.u) t.value = t.value.replace(/\D/g, '');
     tr.querySelectorAll('[data-u]').forEach(x => { o[x.dataset.u] = x.value; });
+    o.t = tr.querySelector('[data-ut]').value;
+    const rw = tr.querySelector('[data-rpwrap]'); rw.hidden = o.t !== 'A'; if (o.t !== 'A') o.rp = '';
+    const ni = tr.querySelector('[data-u="n"]'); ni.placeholder = o.t === 'A' ? '03' : '01'; ni.setAttribute('aria-label', 'Número de ' + ubiTipoNom(o.t));
     L.ubicacion = fmtUbi(o); L.ubiTouched = true; updateRow(i);
     return;
   }
@@ -12395,7 +12419,7 @@ function buildDoc() {
     if (!(c > 0)) return {error: k + 'la cantidad debe ser mayor a cero.'};
     let p = findProducto(L.codigo);
     const ubi = isIn ? normUbi(L.ubicacion) : '';
-    if (isIn && String(L.ubicacion || '').trim() && !ubi) return {error: k + 'la ubicación debe ser como B01-C02-A03-RP1.'};
+    if (isIn && String(L.ubicacion || '').trim() && !ubi) return {error: k + 'la ubicación debe ser como B01-C02-A03-RP1, B01-C01-RF03 o B01-C01-PT01.'};
     if (!isIn) {
       if (!p) return {error: k + 'el código no está en el catálogo.'};
       if (!L.lote) return {error: k + 'no hay lote con existencia.'};
