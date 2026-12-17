@@ -10962,7 +10962,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.17-1530';
+const APP_VERSION = '2026.12.17-1550';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11153,7 +11153,7 @@ function refreshStock() {
     if (open) {
       const lr = shown.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td class="num">${fmtNum(l.qty)} ${esc(p.unidad || '')}</td><td class="num">${fmtNum(l.out)}</td><td>${l.qty > 0 ? cadPill(l.caducidad) : '—'}</td><td>${fmtDate(l.ultima)}</td>
         <td>${l.qty < 0 ? '<span class="pill bad">Saldo negativo</span>' : l.qty === 0 ? '<span class="pill">Agotado</span>' : '<span class="pill ok">Disponible</span>'}</td></tr>`).join('');
-      rows.push(`<tr class="lots"><td colspan="6"><div style="margin-bottom:8px"><button class="btn sm" type="button" data-act="edit-prod" data-id="${esc(p.id)}">Editar producto y ubicación</button></div>${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
+      rows.push(`<tr class="lots"><td colspan="6">${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
     }
   }
   body.innerHTML = rows.length
