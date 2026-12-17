@@ -143,7 +143,9 @@ tr.open .chev{transform:rotate(90deg)}
 .ubi.lg{font-size:18px}
 .ubi.lg span{padding:6px 14px}
 .ubi-in{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.field .ubi-in select{width:auto;font-family:var(--font-mono);font-weight:600}
 .field .ubi-in label{display:inline-flex;align-items:center;gap:3px;font-family:var(--font-mono);font-weight:600;font-size:14px;color:var(--ink)}
+.ubi-in select{width:auto !important;flex:0 0 auto}
 .ubi-in input{width:52px;text-align:center;font-family:var(--font-mono)}
 .ubi-line{gap:6px;padding:5px 8px;border:1px dashed var(--accent);border-radius:6px;background:var(--accent-soft);flex-wrap:wrap}
 .ubi-line label{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:12px;white-space:nowrap}
@@ -10886,20 +10888,35 @@ function ubiPartes(o) {
   return UBI.filter(([k]) => o[k] !== '' && o[k] != null && (esp ? (k === 'b' || k === 'c' || k === esp) : !UBI_ESP.includes(k)));
 }
 function fmtUbi(o) { return ubiPartes(o).map(([k, pre, n]) => pre + (k === 'rescad' ? '-' : '') + String(o[k]).padStart(n, '0')).join('-'); }
-// Casillas de ubicación (las mismas en la captura de entradas y en la edición del producto).
+// Casillas de ubicación (las mismas en la captura de entradas y en la edición del producto):
+// Bodega - Cuarto - lista (Anaquel / Repisa flotante / Plataforma / Repisa de caducos) + número, y Repisa solo si es Anaquel.
+const UBI_LUGARES = [['a', 'Anaquel A'], ['rf', 'Repisa flotante RF'], ['pt', 'Plataforma PT'], ['rescad', 'Repisa de caducos RESCAD']];
 function ubiInputsHTML(u) {
-  return UBI.map(([k, pre, n, nom, corto], j) => (j === 0 ? '' : j < 4 ? '<span class="muted">-</span>' : '<span class="muted">o</span>') + `<label title="${nom}">${corto || nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1', '01', '01', '01'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('');
+  const t = ['rescad', 'rf', 'pt'].find(k => u[k]) || 'a', inp = (k, n, ph, nom, v) => `<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(v || '')}" placeholder="${ph}" aria-label="${nom}" autocomplete="off">`;
+  return `<label title="Bodega">Bodega B${inp('b', 2, '01', 'Bodega', u.b)}</label><span class="muted">-</span>`
+    + `<label title="Cuarto">Cuarto C${inp('c', 2, '02', 'Cuarto', u.c)}</label><span class="muted">-</span>`
+    + `<label title="Lugar"><select data-ut aria-label="Lugar">${UBI_LUGARES.map(([k, nom]) => `<option value="${k}" ${t === k ? 'selected' : ''}>${nom}</option>`).join('')}</select>${inp('n', 2, t === 'a' ? '03' : '01', 'Número', u[t])}</label>`
+    + `<span data-rpwrap ${t === 'a' ? '' : 'hidden'}><span class="muted">-</span><label title="Repisa">Repisa RP${inp('rp', 1, '1', 'Repisa', u.rp)}</label></span>`;
 }
-// Al llenar PT, RF o RESCAD se vacían Anaquel, Repisa y las otras dos; al llenar Anaquel o Repisa se vacían PT, RF y RESCAD.
-function ubiLimpiar(cont, t) {
-  if (!t.value) return;
-  const esp = UBI_ESP.includes(t.dataset.u), ar = t.dataset.u === 'a' || t.dataset.u === 'rp';
-  cont.querySelectorAll('[data-u]').forEach(x => { const k = x.dataset.u; if (x !== t && ((esp && (k === 'a' || k === 'rp' || UBI_ESP.includes(k))) || (ar && UBI_ESP.includes(k)))) x.value = ''; });
+// Lee las casillas y devuelve {b, c, a, rp, pt, rf, rescad}; también oculta Repisa si el lugar no es Anaquel.
+function ubiLeer(cont) {
+  const g = k => { const x = cont.querySelector(`[data-u="${k}"]`); return x ? x.value.replace(/\D/g, '') : ''; };
+  const sel = cont.querySelector('[data-ut]'), t = sel ? sel.value : 'a', o = {b: g('b'), c: g('c'), a: '', rp: '', pt: '', rf: '', rescad: ''};
+  o[t] = g('n'); if (t === 'a') o.rp = g('rp');
+  const rw = cont.querySelector('[data-rpwrap]'); if (rw) rw.hidden = t !== 'a';
+  const ni = cont.querySelector('[data-u="n"]'); if (ni) ni.placeholder = t === 'a' ? '03' : '01';
+  return o;
+}
+function ubiPoner(cont, o) {
+  const t = ['rescad', 'rf', 'pt'].find(k => o[k]) || 'a', set = (k, v) => { const x = cont.querySelector(`[data-u="${k}"]`); if (x) x.value = v || ''; };
+  set('b', o.b); set('c', o.c); set('n', o[t]); set('rp', t === 'a' ? o.rp : '');
+  const sel = cont.querySelector('[data-ut]'); if (sel) sel.value = t;
+  ubiLeer(cont);
 }
 function ubiCard(s, lg) {
   const o = parseUbi(s), parts = ubiPartes(o);
   if (!parts.length) return '';
-  return `<span class="ubi ${lg ? 'lg' : ''}" title="${esc(parts.map(([pre, val, nom]) => nom + ' ' + val).join(' · '))}">${parts.map(([pre, val]) => `<span><i>${pre}</i>${esc(val)}</span>`).join('')}</span>`;
+  return `<span class="ubi ${lg ? 'lg' : ''}" title="${esc(parts.map(([k, pre, n, nom]) => nom + ' ' + String(o[k]).padStart(n, '0')).join(' · '))}">${parts.map(([k, pre, n]) => `<span><i>${pre}</i>${esc(String(o[k]).padStart(n, '0'))}</span>`).join('')}</span>`;
 }
 
 function cadPill(iso) {
@@ -10975,7 +10992,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.17-1534';
+const APP_VERSION = '2026.12.17-1544';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11689,7 +11706,7 @@ function openProd(id) {
     <div class="msg" id="p-msg" hidden role="alert"></div></div>
     <div class="modal-foot">${p ? '<button class="btn danger" type="button" data-p="del" style="margin-right:auto">Eliminar</button>' : ''}<button class="btn" type="button" data-p="x">Cancelar</button><button class="btn primary" type="button" data-p="ok">Guardar</button></div>`);
   const msg = t => { const e = m.querySelector('#p-msg'); e.textContent = t; e.hidden = !t; };
-  m.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.u) { t.value = t.value.replace(/\D/g, ''); ubiLimpiar(m, t); } });
+  m.addEventListener('input', e => { const t = e.target; if (t.dataset && (t.dataset.u || t.hasAttribute('data-ut'))) { if (t.dataset.u) t.value = t.value.replace(/\D/g, ''); ubiLeer(m.querySelector('#p-ubi')); } });
   m.addEventListener('click', async e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'x') return closeModal();
@@ -11713,7 +11730,7 @@ function openProd(id) {
     if (!p && S.productos.has(id2)) return msg('Ya existe un producto con ese código.');
     const clash = alias.find(a => { const o = findProducto(a); return o && o.id !== id2; });
     if (clash) return msg(`El código ${clash} ya pertenece a otro producto.`);
-    const uo = {}; m.querySelectorAll('[data-u]').forEach(x => { uo[x.dataset.u] = x.value; });
+    const uo = ubiLeer(m.querySelector('#p-ubi'));
     const nu = fmtUbi(uo), cambioUbi = !!p && nu !== normUbi(p.ubicacion);
     if (nu && (!p || cambioUbi) && (!uo.b || !uo.c)) return msg('En la ubicación pon al menos la Bodega y el Cuarto (por ejemplo B01-C02).');
     // Al mover el producto, lo que hay en existencia (cada lote) pasa a la nueva ubicación; lo que entre después se ubica con su propia entrada.
@@ -12159,7 +12176,7 @@ function updateRow(i) {
       if (!L.unidad && p.unidad) { L.unidad = p.unidad; tr.querySelector('[data-f="unidad"]').value = p.unidad; }
       if (!L.ubicacion && !L.ubiTouched && p.ubicacion) {
         L.ubicacion = p.ubicacion; const o = parseUbi(p.ubicacion), ur = M.el.querySelector(`tr[data-ui="${i}"]`);
-        ur.querySelectorAll('[data-u]').forEach(x => { x.value = o[x.dataset.u]; });
+        ubiPoner(ur, o);
       }
     } else if (L.codigo.trim()) { const fc = conPrefijo(L.codigo); msg = fc !== L.codigo.trim().toUpperCase() ? 'Nuevo: se guarda como ' + fc : 'Producto nuevo'; cls = 'warn'; }
     hint.textContent = msg; hint.className = 'hint ' + cls;
@@ -12300,11 +12317,10 @@ function setField(sel, key, v) { M[key] = v; const el = M.el.querySelector(sel);
 
 function onMovInput(e) {
   const t = e.target;
-  if (t.dataset.u) {
-    const tr = t.closest('tr'), i = +tr.dataset.ui, L = M.lineas[i], o = {};
-    t.value = t.value.replace(/\D/g, '');
-    ubiLimpiar(tr, t);
-    tr.querySelectorAll('[data-u]').forEach(x => { o[x.dataset.u] = x.value; });
+  if (t.dataset.u || t.hasAttribute('data-ut')) {
+    const tr = t.closest('tr'), i = +tr.dataset.ui, L = M.lineas[i];
+    if (t.dataset.u) t.value = t.value.replace(/\D/g, '');
+    const o = ubiLeer(tr);
     L.ubicacion = fmtUbi(o); L.ubiTouched = true; updateRow(i);
     return;
   }
