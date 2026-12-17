@@ -1389,7 +1389,8 @@ function construirStock(productos,facturas){
   for(const x of lotes.values()){
     if(x.qty<=0)continue;
     const p=productos.get(x.pid)||{};
-    const code=codeFromUbi(x.ubic||p.ubicacion||'');
+    const ov=(p.ubiLotes||{})[x.lote];
+    const code=codeFromUbi((ov&&(!x.sello||x.sello<=ov.en))?ov.ubi:(x.ubic||p.ubicacion||''));
     if(!code){sinUbic.push(p.codigo||x.pid);continue}
     (porCodigo[code]=porCodigo[code]||[]).push({
       nombre:p.nombre||p.codigo||x.pid,

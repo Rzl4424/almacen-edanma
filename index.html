@@ -10876,6 +10876,16 @@ function ubiPartes(o) {
   return UBI.filter(([k]) => o[k] !== '' && o[k] != null && (esp ? (k === 'b' || k === 'c' || k === esp) : !UBI_ESP.includes(k)));
 }
 function fmtUbi(o) { return ubiPartes(o).map(([k, pre, n]) => pre + (k === 'rescad' ? '-' : '') + String(o[k]).padStart(n, '0')).join('-'); }
+// Casillas de ubicación (las mismas en la captura de entradas y en la edición del producto).
+function ubiInputsHTML(u) {
+  return UBI.map(([k, pre, n, nom, corto], j) => (j === 0 ? '' : j < 4 ? '<span class="muted">-</span>' : '<span class="muted">o</span>') + `<label title="${nom}">${corto || nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1', '01', '01', '01'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('');
+}
+// Al llenar PT, RF o RESCAD se vacían Anaquel, Repisa y las otras dos; al llenar Anaquel o Repisa se vacían PT, RF y RESCAD.
+function ubiLimpiar(cont, t) {
+  if (!t.value) return;
+  const esp = UBI_ESP.includes(t.dataset.u), ar = t.dataset.u === 'a' || t.dataset.u === 'rp';
+  cont.querySelectorAll('[data-u]').forEach(x => { const k = x.dataset.u; if (x !== t && ((esp && (k === 'a' || k === 'rp' || UBI_ESP.includes(k))) || (ar && UBI_ESP.includes(k)))) x.value = ''; });
+}
 function ubiCard(s, lg) {
   const o = parseUbi(s), parts = ubiPartes(o);
   if (!parts.length) return '';
@@ -10952,7 +10962,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.17-1505';
+const APP_VERSION = '2026.12.17-1530';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11058,7 +11068,8 @@ function v3dPorCodigo() {
   for (const x of S.inv.lots.values()) {
     if (x.qty <= 0) continue;
     const p = S.productos.get(x.pid) || {};
-    const code = v3dCode((ubiLote.get(x.pid + '|' + x.lote) || {}).ubi || p.ubicacion || '');
+    const ent = ubiLote.get(x.pid + '|' + x.lote), ov = (p.ubiLotes || {})[x.lote];
+    const code = v3dCode((ov && (!ent || ent.sello <= ov.en)) ? ov.ubi : ((ent && ent.ubi) || p.ubicacion || ''));
     if (!code) continue;
     (out[code] = out[code] || []).push({
       nombre: p.nombre || p.codigo || x.pid,
@@ -11142,7 +11153,7 @@ function refreshStock() {
     if (open) {
       const lr = shown.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td class="num">${fmtNum(l.qty)} ${esc(p.unidad || '')}</td><td class="num">${fmtNum(l.out)}</td><td>${l.qty > 0 ? cadPill(l.caducidad) : '—'}</td><td>${fmtDate(l.ultima)}</td>
         <td>${l.qty < 0 ? '<span class="pill bad">Saldo negativo</span>' : l.qty === 0 ? '<span class="pill">Agotado</span>' : '<span class="pill ok">Disponible</span>'}</td></tr>`).join('');
-      rows.push(`<tr class="lots"><td colspan="6">${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
+      rows.push(`<tr class="lots"><td colspan="6"><div style="margin-bottom:8px"><button class="btn sm" type="button" data-act="edit-prod" data-id="${esc(p.id)}">Editar producto y ubicación</button></div>${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
     }
   }
   body.innerHTML = rows.length
@@ -11620,12 +11631,14 @@ function openProd(id) {
     <div class="field" style="grid-column:1/-1"><label for="p-ali">Otros códigos del mismo producto (separados por coma)</label><input id="p-ali" class="mono" value="${esc(p ? (p.alias || []).join(', ') : '')}" placeholder="Por ejemplo, el código con que lo factura otro proveedor"></div>
     <div class="field"><label for="p-mon">Moneda del producto</label><select id="p-mon"><option value="MXN" ${curOf(p) === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${curOf(p) === 'USD' ? 'selected' : ''}>USD (dólares)</option></select></div>
     <div class="field"><label for="p-pre">Precio de lista</label><input id="p-pre" type="number" min="0" step="any" inputmode="decimal" value="${esc(p && Number(p.precio) > 0 ? p.precio : '')}" placeholder="Opcional"></div>
-    <div class="field" style="grid-column:1/-1"><label>Ubicación en almacén (Bodega - Cuarto - Anaquel - Repisa)</label>
-      <div>${ubiCard(p && p.ubicacion, true) || '<span class="muted">Sin ubicación.</span>'} <span class="note">Se registra al capturar una entrada.</span></div></div></div>
+    <div class="field" style="grid-column:1/-1"><label>Ubicación en almacén</label>
+      <div class="ubi-in" id="p-ubi">${ubiInputsHTML(parseUbi(p && p.ubicacion))}</div>
+      <span class="note">${p ? 'Si la cambias, todo lo que hay en existencia de este producto pasa a la nueva ubicación.' : 'Puedes dejarla vacía y registrarla al capturar la primera entrada.'}</span></div></div>
     <p class="note">Con la existencia mínima, la app avisa cuando toca volver a pedir. El precio de lista se llena solo al capturar el producto, convertido a la moneda del documento con el tipo de cambio.</p>
     <div class="msg" id="p-msg" hidden role="alert"></div></div>
     <div class="modal-foot">${p ? '<button class="btn danger" type="button" data-p="del" style="margin-right:auto">Eliminar</button>' : ''}<button class="btn" type="button" data-p="x">Cancelar</button><button class="btn primary" type="button" data-p="ok">Guardar</button></div>`);
   const msg = t => { const e = m.querySelector('#p-msg'); e.textContent = t; e.hidden = !t; };
+  m.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.u) { t.value = t.value.replace(/\D/g, ''); ubiLimpiar(m, t); } });
   m.addEventListener('click', async e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'x') return closeModal();
@@ -11647,8 +11660,17 @@ function openProd(id) {
     if (!p && S.productos.has(id2)) return msg('Ya existe un producto con ese código.');
     const clash = alias.find(a => { const o = findProducto(a); return o && o.id !== id2; });
     if (clash) return msg(`El código ${clash} ya pertenece a otro producto.`);
+    const uo = {}; m.querySelectorAll('[data-u]').forEach(x => { uo[x.dataset.u] = x.value; });
+    const nu = fmtUbi(uo), cambioUbi = !!p && nu !== normUbi(p.ubicacion);
+    if (nu && (!p || cambioUbi) && (!uo.b || !uo.c)) return msg('En la ubicación pon al menos la Bodega y el Cuarto (por ejemplo B01-C02).');
+    // Al mover el producto, lo que hay en existencia (cada lote) pasa a la nueva ubicación; lo que entre después se ubica con su propia entrada.
+    let ubiLotes = (p && p.ubiLotes) || {};
+    if (cambioUbi) {
+      const en = new Date().toISOString(), info = S.inv.byProd.get(p.id); ubiLotes = {};
+      for (const l of (info ? info.lots : [])) if (l.qty > 0) ubiLotes[l.lote] = {ubi: nu, en};
+    }
     try {
-      await DB.collection('productos').doc(id2).set({codigo: p ? p.codigo : codigo, nombre, unidad, alias, minimo, moneda, precio, ubicacion: p ? (p.ubicacion || '') : '', creadoEn: p ? (p.creadoEn || '') : new Date().toISOString()});
+      await DB.collection('productos').doc(id2).set(Object.assign({codigo: p ? p.codigo : codigo, nombre, unidad, alias, minimo, moneda, precio, ubicacion: p ? (cambioUbi ? nu : (p.ubicacion || '')) : nu, creadoEn: p ? (p.creadoEn || '') : new Date().toISOString()}, Object.keys(ubiLotes).length ? {ubiLotes} : {}));
       closeModal(); toast('Producto guardado');
     } catch (err) { msg(dbErr(err)); }
   });
@@ -11954,7 +11976,7 @@ function lineRowHTML(i) {
   const price = `<td><input data-f="precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(L.precio)}" aria-label="Precio unitario"></td>`;
   const imp = '<td class="num calc" data-imp>—</td>';
   const u = parseUbi(L.ubicacion);
-  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${UBI.map(([k, pre, n, nom, corto], j) => (j === 0 ? '' : j < 4 ? '<span class="muted">-</span>' : '<span class="muted">o</span>') + `<label title="${nom}">${corto || nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1', '01', '01', '01'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('')}<span class="hint" data-ubihint></span></div></td></tr>`;
+  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${ubiInputsHTML(u)}<span class="hint" data-ubihint></span></div></td></tr>`;
   if (isIn) return `<tr data-i="${i}">${code}<td><input data-f="descripcion" value="${esc(L.descripcion)}" aria-label="Descripción"></td><td><input data-f="unidad" value="${esc(L.unidad)}" aria-label="Unidad" placeholder="PZA"></td>${qty}
     <td><input data-f="lote" class="mono" value="${esc(L.lote)}" aria-label="Lote" autocomplete="off"></td><td><input data-f="caducidad" type="date" value="${esc(L.caducidad)}" aria-label="Caducidad"><span class="hint" data-lothint></span></td>${price}${imp}
     <td><div class="acts"><button class="icon-btn" type="button" data-mv="dup" title="Mismo producto, otro lote" aria-label="Duplicar renglón">⧉</button><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></div></td></tr>${ubiRow}`;
@@ -12121,10 +12143,7 @@ function onMovInput(e) {
   if (t.dataset.u) {
     const tr = t.closest('tr'), i = +tr.dataset.ui, L = M.lineas[i], o = {};
     t.value = t.value.replace(/\D/g, '');
-    if (t.value) {
-      const esp = UBI_ESP.includes(t.dataset.u), ar = t.dataset.u === 'a' || t.dataset.u === 'rp';
-      tr.querySelectorAll('[data-u]').forEach(x => { const k = x.dataset.u; if (x !== t && ((esp && (k === 'a' || k === 'rp' || UBI_ESP.includes(k))) || (ar && UBI_ESP.includes(k)))) x.value = ''; });
-    }
+    ubiLimpiar(tr, t);
     tr.querySelectorAll('[data-u]').forEach(x => { o[x.dataset.u] = x.value; });
     L.ubicacion = fmtUbi(o); L.ubiTouched = true; updateRow(i);
     return;
