@@ -144,7 +144,7 @@ tr.open .chev{transform:rotate(90deg)}
 .ubi-in{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .field .ubi-in label{display:inline-flex;align-items:center;gap:3px;font-family:var(--font-mono);font-weight:600;font-size:14px;color:var(--ink)}
 .ubi-in input{width:52px;text-align:center;font-family:var(--font-mono)}
-.ubi-line{gap:6px;padding:5px 8px;border:1px dashed var(--accent);border-radius:6px;background:var(--accent-soft);flex-wrap:nowrap}
+.ubi-line{gap:6px;padding:5px 8px;border:1px dashed var(--accent);border-radius:6px;background:var(--accent-soft);flex-wrap:wrap}
 .ubi-line label{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:12px;white-space:nowrap}
 .lines .ubi-line .hint{display:inline;margin:0 0 0 8px}
 .lines tr.ubi-row td{padding-top:0}
@@ -10859,18 +10859,25 @@ const terceroId = (tipo, key) => tipo + '-' + normId(key);
 const bajoMinimo = p => Number(p.minimo) > 0 && stockOf(p.id) <= Number(p.minimo);
 
 /* ============================ ubicación (B01-C02-A03-RP1) ============================ */
-// Orden fijo: Bodega (2 dígitos) - Cuarto (2) - Anaquel (2) - Repisa (1).
-const UBI = [['b', 'B', 2, 'Bodega'], ['c', 'C', 2, 'Cuarto'], ['a', 'A', 2, 'Anaquel'], ['rp', 'RP', 1, 'Repisa']];
-// Acepta "B01-C02-A03-RP1", "b1 c2 a3 rp1" o "B1C2A3RP1".
+// Orden fijo: Bodega (2 dígitos) - Cuarto (2) - Anaquel (2) - Repisa (1), o bien Bodega - Cuarto - PT / RF / RESCAD (2).
+const UBI = [['b', 'B', 2, 'Bodega'], ['c', 'C', 2, 'Cuarto'], ['a', 'A', 2, 'Anaquel'], ['rp', 'RP', 1, 'Repisa'],
+  ['pt', 'PT', 2, 'Plataforma', 'Plataforma'], ['rf', 'RF', 2, 'Repisa flotante', 'Flotante'], ['rescad', 'RESCAD', 2, 'Repisa de caducos', 'Caducos']];
+// PT, RF y RESCAD son lugares propios de un cuarto: van en vez de Anaquel + Repisa (B01-C02-PT01, B01-C02-RF01, B01-C02-RESCAD-01).
+const UBI_ESP = ['rescad', 'rf', 'pt'];
+// Acepta "B01-C02-A03-RP1", "b1 c2 a3 rp1", "B1C2A3RP1", "B01-C02-RF01" o "B01-C02-RESCAD-01".
 function parseUbi(s) {
-  const o = {b: '', c: '', a: '', rp: ''};
-  for (const m of String(s || '').toUpperCase().matchAll(/(RP|B|C|A)\s*(\d+)/g)) o[m[1].toLowerCase()] = m[2];
+  const o = {b: '', c: '', a: '', rp: '', pt: '', rf: '', rescad: ''};
+  for (const m of String(s || '').toUpperCase().matchAll(/(RESCAD|RF|PT|RP|B|C|A)\s*-?\s*(\d+)/g)) o[m[1].toLowerCase()] = m[2];
   return o;
 }
 const normUbi = s => fmtUbi(parseUbi(s));
-function fmtUbi(o) { return UBI.filter(([k]) => o[k] !== '' && o[k] != null).map(([k, pre, n]) => pre + String(o[k]).padStart(n, '0')).join('-'); }
+function ubiPartes(o) {
+  const esp = UBI_ESP.find(k => o[k] !== '' && o[k] != null);
+  return UBI.filter(([k]) => o[k] !== '' && o[k] != null && (esp ? (k === 'b' || k === 'c' || k === esp) : !UBI_ESP.includes(k)));
+}
+function fmtUbi(o) { return ubiPartes(o).map(([k, pre, n]) => pre + (k === 'rescad' ? '-' : '') + String(o[k]).padStart(n, '0')).join('-'); }
 function ubiCard(s, lg) {
-  const o = parseUbi(s), parts = UBI.filter(([k]) => o[k] !== '');
+  const o = parseUbi(s), parts = ubiPartes(o);
   if (!parts.length) return '';
   return `<span class="ubi ${lg ? 'lg' : ''}" title="${esc(parts.map(([k, pre, n, nom]) => nom + ' ' + o[k].padStart(n, '0')).join(' · '))}">${parts.map(([k, pre, n]) => `<span><i>${pre}</i>${esc(o[k].padStart(n, '0'))}</span>`).join('')}</span>`;
 }
@@ -10945,7 +10952,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.15-0035';
+const APP_VERSION = '2026.12.17-1450';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11027,9 +11034,10 @@ function refresh() {
 let v3dOn = false, v3dFrame = null;
 function v3dCode(s) {
   const o = {};
-  for (const m of String(s || '').toUpperCase().matchAll(/(RF|PT|RP|B|C|A)\s*(\d+)/g)) o[m[1]] = m[2];
+  for (const m of String(s || '').toUpperCase().matchAll(/(RESCAD|RF|PT|RP|B|C|A)\s*-?\s*(\d+)/g)) o[m[1]] = m[2];
   if (!o.B || !o.C) return '';
   const base = `B${o.B.padStart(2,'0')}-C${o.C.padStart(2,'0')}`;
+  if (o.RESCAD) return `${base}-RESCAD-${o.RESCAD.padStart(2,'0')}`;
   if (o.RF) return `${base}-RF${o.RF.padStart(2,'0')}`;
   if (o.PT) return `${base}-PT${o.PT.padStart(2,'0')}`;
   if (o.A && o.RP) return `${base}-A${o.A.padStart(2,'0')}-RP${Number(o.RP)}`;
@@ -11894,7 +11902,7 @@ function lineRowHTML(i) {
   const price = `<td><input data-f="precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(L.precio)}" aria-label="Precio unitario"></td>`;
   const imp = '<td class="num calc" data-imp>—</td>';
   const u = parseUbi(L.ubicacion);
-  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${UBI.map(([k, pre, n, nom], j) => `<label title="${nom}">${nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('<span class="muted">-</span>')}<span class="hint" data-ubihint></span></div></td></tr>`;
+  const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${UBI.map(([k, pre, n, nom, corto], j) => (j === 0 ? '' : j < 4 ? '<span class="muted">-</span>' : '<span class="muted">o</span>') + `<label title="${nom}">${corto || nom} ${pre}<input data-u="${k}" class="mono" inputmode="numeric" maxlength="${n}" value="${esc(u[k])}" placeholder="${['01', '02', '03', '1', '01', '01', '01'][j]}" aria-label="${nom}" autocomplete="off"></label>`).join('')}<span class="hint" data-ubihint></span></div></td></tr>`;
   if (isIn) return `<tr data-i="${i}">${code}<td><input data-f="descripcion" value="${esc(L.descripcion)}" aria-label="Descripción"></td><td><input data-f="unidad" value="${esc(L.unidad)}" aria-label="Unidad" placeholder="PZA"></td>${qty}
     <td><input data-f="lote" class="mono" value="${esc(L.lote)}" aria-label="Lote" autocomplete="off"></td><td><input data-f="caducidad" type="date" value="${esc(L.caducidad)}" aria-label="Caducidad"><span class="hint" data-lothint></span></td>${price}${imp}
     <td><div class="acts"><button class="icon-btn" type="button" data-mv="dup" title="Mismo producto, otro lote" aria-label="Duplicar renglón">⧉</button><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></div></td></tr>${ubiRow}`;
@@ -11930,7 +11938,7 @@ function updateRow(i) {
     } else lh.textContent = '';
     const uh = M.el.querySelector(`tr[data-ui="${i}"] [data-ubihint]`), u = String(L.ubicacion || '').trim(), nu = normUbi(u);
     uh.className = 'hint';
-    if (u && !nu) { uh.textContent = 'Formato: B01-C02-A03-RP1'; uh.classList.add('bad'); }
+    if (u && !nu) { uh.textContent = 'Formato: B01-C02-A03-RP1, B01-C02-PT01, B01-C02-RF01 o B01-C02-RESCAD-01'; uh.classList.add('bad'); }
     else if (nu && p && p.ubicacion && nu !== p.ubicacion) { uh.textContent = 'Antes estaba en ' + p.ubicacion + '; se cambia a ' + nu; uh.classList.add('warn'); }
     else if (nu && p && nu === p.ubicacion) { uh.textContent = 'Ubicación registrada'; uh.classList.add('ok'); }
     else uh.textContent = nu ? 'Se guarda en ' + nu : '';
@@ -12061,6 +12069,10 @@ function onMovInput(e) {
   if (t.dataset.u) {
     const tr = t.closest('tr'), i = +tr.dataset.ui, L = M.lineas[i], o = {};
     t.value = t.value.replace(/\D/g, '');
+    if (t.value) {
+      const esp = UBI_ESP.includes(t.dataset.u), ar = t.dataset.u === 'a' || t.dataset.u === 'rp';
+      tr.querySelectorAll('[data-u]').forEach(x => { const k = x.dataset.u; if (x !== t && ((esp && (k === 'a' || k === 'rp' || UBI_ESP.includes(k))) || (ar && UBI_ESP.includes(k)))) x.value = ''; });
+    }
     tr.querySelectorAll('[data-u]').forEach(x => { o[x.dataset.u] = x.value; });
     L.ubicacion = fmtUbi(o); L.ubiTouched = true; updateRow(i);
     return;
@@ -12236,7 +12248,7 @@ function buildDoc() {
     if (!(c > 0)) return {error: k + 'la cantidad debe ser mayor a cero.'};
     let p = findProducto(L.codigo);
     const ubi = isIn ? normUbi(L.ubicacion) : '';
-    if (isIn && String(L.ubicacion || '').trim() && !ubi) return {error: k + 'la ubicación debe ser como B01-C02-A03-RP1.'};
+    if (isIn && String(L.ubicacion || '').trim() && !ubi) return {error: k + 'la ubicación debe ser como B01-C02-A03-RP1, B01-C02-PT01, B01-C02-RF01 o B01-C02-RESCAD-01.'};
     if (!isIn) {
       if (!p) return {error: k + 'el código no está en el catálogo.'};
       if (!L.lote) return {error: k + 'no hay lote con existencia.'};
