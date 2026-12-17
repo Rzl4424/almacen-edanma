@@ -1,7 +1,7 @@
 // Almacén EDANMA para Windows: abre la misma app dentro de su propia ventana.
 // Sirve los archivos de la app desde un servidor local mínimo que SOLO escucha en esta PC (127.0.0.1),
 // para que la cámara, el escáner y el almacenamiento local funcionen igual que en el celular.
-const { app, BrowserWindow, session, shell, Menu } = require('electron');
+const { app, BrowserWindow, session, shell, Menu, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -63,6 +63,50 @@ function uaAscii(ua) {
 }
 app.userAgentFallback = uaAscii(app.userAgentFallback);
 
+
+/* ---------- Actualizaciones automáticas ----------
+   Revisa en GitHub (latest.yml de la versión windows-latest) al abrir y cada 6 horas.
+   Si hay una versión nueva la baja en segundo plano, comprueba su huella (sha512)
+   y la instala sola al cerrar la app. También ofrece reiniciar en ese momento. */
+function versionVisible() {
+  try { return JSON.parse(fs.readFileSync(path.join(WWW, 'version.json'), 'utf8')).version || app.getVersion(); } catch (e) { return app.getVersion(); }
+}
+let actualizador = null, avisoListo = false, revisionManual = false;
+function iniciarActualizaciones() {
+  if (!app.isPackaged) return;
+  try { actualizador = require('electron-updater').autoUpdater; } catch (e) { return; }
+  actualizador.autoDownload = true;
+  actualizador.autoInstallOnAppQuit = true;
+  actualizador.allowDowngrade = false;
+  actualizador.logger = null;
+  actualizador.on('error', e => {
+    if (revisionManual) { revisionManual = false; dialog.showMessageBox(win, {type: 'warning', title: 'Actualizaciones', message: 'No se pudo revisar si hay versión nueva.', detail: 'Revisa tu conexión a internet e inténtalo más tarde.'}); }
+  });
+  actualizador.on('update-not-available', () => {
+    if (revisionManual) { revisionManual = false; dialog.showMessageBox(win, {type: 'info', title: 'Actualizaciones', message: 'Ya tienes la versión más reciente.', detail: 'Versión ' + versionVisible()}); }
+  });
+  actualizador.on('update-available', () => {
+    if (revisionManual) { revisionManual = false; dialog.showMessageBox(win, {type: 'info', title: 'Actualizaciones', message: 'Hay una versión nueva. Se está descargando en segundo plano.', detail: 'Te aviso cuando esté lista.'}); }
+  });
+  actualizador.on('update-downloaded', async () => {
+    if (avisoListo || !win) return; avisoListo = true;
+    const r = await dialog.showMessageBox(win, {
+      type: 'info', title: 'Actualización lista', buttons: ['Reiniciar ahora', 'Más tarde'], defaultId: 0, cancelId: 1,
+      message: 'Ya se descargó la versión nueva de Almacén EDANMA.',
+      detail: 'Guarda lo que estés capturando. Si eliges Más tarde, se instala sola la próxima vez que cierres la app. Tus datos no se pierden.'
+    });
+    if (r.response === 0) setImmediate(() => actualizador.quitAndInstall(true, true));
+  });
+  const revisar = () => actualizador.checkForUpdates().catch(() => {});
+  setTimeout(revisar, 8000);
+  setInterval(revisar, 6 * 60 * 60 * 1000);
+}
+function buscarActualizacionManual() {
+  if (!actualizador) return dialog.showMessageBox(win, {type: 'info', title: 'Actualizaciones', message: 'Las actualizaciones solo funcionan en la app instalada.'});
+  if (avisoListo) return actualizador.quitAndInstall(true, true);
+  revisionManual = true; actualizador.checkForUpdates().catch(() => {});
+}
+
 let win = null;
 function crearVentana() {
   win = new BrowserWindow({
@@ -99,10 +143,12 @@ app.whenReady().then(async () => {
 
   const plantilla = [
     { label: 'Edición', submenu: [{ role: 'undo', label: 'Deshacer' }, { role: 'redo', label: 'Rehacer' }, { type: 'separator' }, { role: 'cut', label: 'Cortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }, { role: 'selectAll', label: 'Seleccionar todo' }] },
-    { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamaño normal' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }, { type: 'separator' }, { role: 'toggleDevTools', label: 'Herramientas de diagnóstico', accelerator: 'Ctrl+Shift+I' }] }
+    { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamaño normal' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }, { type: 'separator' }, { role: 'toggleDevTools', label: 'Herramientas de diagnóstico', accelerator: 'Ctrl+Shift+I' }] },
+    { label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones', click: () => buscarActualizacionManual() }, { type: 'separator' }, { label: 'Versión ' + versionVisible(), enabled: false }] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(plantilla));
   crearVentana();
+  iniciarActualizaciones();
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => { if (servidor) servidor.close(); app.quit(); });

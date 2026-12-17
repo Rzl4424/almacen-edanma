@@ -10953,7 +10953,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.16-1950';
+const APP_VERSION = '2026.12.16-2000';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -10976,14 +10976,13 @@ async function checkUpdate() {
     }
   } catch (e) {}
 }
-// Apps instaladas (Android y Windows): no se actualizan solas. Al abrir (y cada 6 horas) se revisa en GitHub
+// App de Android: no se actualiza sola (Windows sí: lo hace la propia app de escritorio). Al abrir (y cada 6 horas) se revisa en GitHub
 // si hay una versión más nueva publicada y se avisa con un botón de descarga. Si no hay internet, no pasa nada.
-const ES_ESCRITORIO = !ES_NATIVA && /Electron\//.test(navigator.userAgent);
 const REPO_APP = 'Rzl4424/almacen-edanma';
 let updNativaVista = '', updNativaUltima = 0;
 const verNum = t => ((String(t || '').match(/\d{4}\.\d{2}\.\d{2}-\d{4}/) || [''])[0]);
 async function checkUpdateNativa(forzar) {
-  if ((!ES_NATIVA && !ES_ESCRITORIO) || APP_VERSION.startsWith('__') || document.querySelector('.upd')) return;
+  if (!ES_NATIVA || APP_VERSION.startsWith('__') || document.querySelector('.upd')) return;
   if (!forzar && Date.now() - updNativaUltima < 30 * 60 * 1000) return;
   updNativaUltima = Date.now();
   try {

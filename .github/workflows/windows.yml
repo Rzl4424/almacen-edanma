@@ -45,8 +45,10 @@ jobs:
         working-directory: desktop-app
         run: |
           VER="$(node -e 'console.log(require("../version.json").version)')"
-          npm pkg set version="$VER"
-          echo "Versión: $VER"
+          # El actualizador necesita versión semver sin sufijo: 2026.12.16-1950 -> 2026.1216.1950
+          SEMVER="$(node -e 'const m=require("../version.json").version.match(/^(\d{4})\.(\d{2})\.(\d{2})-(\d{4})$/); if(!m){process.exit(1)} console.log(`${+m[1]}.${+m[2]*100 + +m[3]}.${+m[4]}`)')"
+          npm pkg set version="$SEMVER"
+          echo "Versión: $VER (interna $SEMVER)"
 
       - name: Compilar el instalador
         working-directory: desktop-app
@@ -55,7 +57,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Almacen-EDANMA-Windows
-          path: desktop-app/dist/Almacen-EDANMA-Setup.exe
+          path: |
+            desktop-app/dist/Almacen-EDANMA-Setup.exe
+            desktop-app/dist/Almacen-EDANMA-Setup.exe.blockmap
+            desktop-app/dist/latest.yml
 
       - name: Publicar el instalador para descargarlo
         env:
@@ -63,8 +68,10 @@ jobs:
         run: |
           set -euo pipefail
           VER="$(node -e 'console.log(require("./version.json").version)')"
+          test -f desktop-app/dist/latest.yml
+          grep -q "Almacen-EDANMA-Setup.exe" desktop-app/dist/latest.yml
           gh release delete windows-latest --yes --cleanup-tag || true
-          gh release create windows-latest desktop-app/dist/Almacen-EDANMA-Setup.exe \
+          gh release create windows-latest desktop-app/dist/Almacen-EDANMA-Setup.exe desktop-app/dist/Almacen-EDANMA-Setup.exe.blockmap desktop-app/dist/latest.yml \
             --target "$GITHUB_SHA" \
             --title "Almacén EDANMA para Windows ($VER)" \
             --notes "Instalador de la versión $VER. Descárgalo en la PC y ábrelo. Si Windows avisa que protegió tu PC, pulsa Más información y luego Ejecutar de todos modos."
