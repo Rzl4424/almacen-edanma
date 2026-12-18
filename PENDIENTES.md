@@ -13,3 +13,9 @@ Ideas de mejora de la interfaz. Ninguna cambia datos ni permisos; las dos primer
 6. **Respaldo diario dentro de la app**. La copia nocturna a un repositorio privado ya funciona; falta que la app guarde una copia por su cuenta al abrirse.
 
 ## APK
+
+## Inteligencia artificial (en espera de la opinión del equipo)
+7. **Prueba de modelos con facturas reales.** Pasar 10 a 15 fotos de facturas de proveedores (incluidas borrosas) por Claude Sonnet 5.5, Gemini 3.8 Flash y Mistral Document AI, y elegir el que menos se equivoque en cantidades, lotes, caducidades y precios. Preferencia inicial: Sonnet 5.5.
+8. **Pago de la IA (Claude).** En platform.claude.com → Settings → Billing → "Buy credits": cargar 10 USD al mes, con la recarga automática (auto-reload) APAGADA, para que nunca cobre de más. El saldo vence al año. Es aparte del plan Pro.
+9. **Llave de la IA.** Crear una API key en la Consola y guardarla como secreto en Supabase (Edge Function). Nunca dentro de la app ni pegada en el chat.
+10. **Fases:** (1) leer facturas en foto y llenar los renglones; (2) armar salidas/cotizaciones desde pedidos de WhatsApp o correo; (3) preguntas en lenguaje normal ("¿cuánto hay de X?", "¿qué caduca este mes?", leer pedidos del correo con permiso solo de lectura, editar datos con aprobación); (4) compras sugeridas semanales. Regla: la IA nunca guarda ni borra sola; siempre se revisa y aprueba.
