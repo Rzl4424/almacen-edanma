@@ -22,3 +22,6 @@ Ideas de mejora de la interfaz. Ninguna cambia datos ni permisos; las dos primer
 
 ## Mantenimiento del código
 11. **Dividir `index.html` en partes.** Hoy casi toda la app (unas 12,800 líneas) vive en un solo archivo. Funciona bien, pero conviene separarlo en módulos (por ejemplo: estilos, captura de movimientos, existencias, caducos, respaldo, conexión con Supabase) para que sea más fácil de mantener y de revisar. Hacerlo sin cambiar el comportamiento y probando web, Windows y APK al terminar.
+
+## Infraestructura (a futuro)
+12. **Nube propia en un NAS (Ugreen).** Hoy la base en Supabase ocupa unos 12 MB en total y los datos del almacén apenas ~80 KB, así que no urge. Si el espacio se acerca al límite del plan gratis, planear el cambio a un NAS: montar la base de datos (por ejemplo en Docker), acceso seguro desde fuera de la oficina, respaldos y qué pasa si se va la luz o el internet. Mientras tanto: no guardar fotos de facturas dentro de la base; si se guardan, que sea en archivos aparte para moverlas fácil.
