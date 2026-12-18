@@ -19,3 +19,6 @@ Ideas de mejora de la interfaz. Ninguna cambia datos ni permisos; las dos primer
 8. **Pago de la IA (Claude).** En platform.claude.com → Settings → Billing → "Buy credits": cargar 10 USD al mes, con la recarga automática (auto-reload) APAGADA, para que nunca cobre de más. El saldo vence al año. Es aparte del plan Pro.
 9. **Llave de la IA.** Crear una API key en la Consola y guardarla como secreto en Supabase (Edge Function). Nunca dentro de la app ni pegada en el chat.
 10. **Fases:** (1) leer facturas en foto y llenar los renglones; (2) armar salidas/cotizaciones desde pedidos de WhatsApp o correo; (3) preguntas en lenguaje normal ("¿cuánto hay de X?", "¿qué caduca este mes?", leer pedidos del correo con permiso solo de lectura, editar datos con aprobación); (4) compras sugeridas semanales. Regla: la IA nunca guarda ni borra sola; siempre se revisa y aprueba.
+
+## Mantenimiento del código
+11. **Dividir `index.html` en partes.** Hoy casi toda la app (unas 12,800 líneas) vive en un solo archivo. Funciona bien, pero conviene separarlo en módulos (por ejemplo: estilos, captura de movimientos, existencias, caducos, respaldo, conexión con Supabase) para que sea más fácil de mantener y de revisar. Hacerlo sin cambiar el comportamiento y probando web, Windows y APK al terminar.
