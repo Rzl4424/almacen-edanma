@@ -99,6 +99,37 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stat b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .stat span{font-size:12px;color:var(--muted)}
 .stat.bad b{color:var(--bad)} .stat.warn b{color:var(--warn)}
+.lines .caja-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:5px 8px;border:1px dashed var(--line);border-radius:6px}
+.lines .caja-line label{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;white-space:nowrap}
+.lines .caja-line .ppz{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:6px;background:var(--accent-soft);color:var(--ink);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.lines .caja-line [hidden]{display:none}
+.lines tr.caja-row[hidden]{display:none !important}
+.lines .caja-line input{width:84px;padding:4px 6px}
+.lines .caja-line .hint{display:inline;margin:0;text-align:left}
+.modal.prodinfo{width:min(860px,100%)}
+.pinfo{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.pinfo>div{flex:1 1 135px;background:var(--surface);padding:10px 12px}
+.pinfo span{display:block;font-size:12px;color:var(--muted)}
+.pinfo b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.pill.desc-pill{background:var(--ok-bg);color:var(--ok);font-weight:700;padding:1px 6px;font-size:11px}
+td.descto{color:var(--ok);font-weight:600;white-space:nowrap}
+td.descto small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+tr.tot-desc td{border-top:2px solid var(--line);font-weight:700}
+.pinfo b.cdesc{display:inline;font-size:13px;color:var(--ink)}
+.pdet{margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.pdet summary{cursor:pointer;font-weight:600;font-size:14px}
+.pdet .tablewrap{margin-top:8px}
+.pconv{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:14px}
+td.num:has(>.caja-pill){white-space:nowrap}
+.caja-pill{margin-right:4px;background:var(--accent-soft);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+button.stat{display:flex;flex-direction:column;justify-content:flex-start;font:inherit;color:inherit;border:0;border-radius:0;text-align:left;cursor:pointer;position:relative}
+button.stat:hover{background:var(--bg)}
+button.stat:focus-visible{outline-offset:-3px}
+button.stat::after{content:"Ver lista ›";position:absolute;top:14px;right:14px;font-size:12px;color:var(--muted)}
+.modal.lista{width:min(980px,100%)}
+.modal.lista .tablewrap{max-height:min(58vh,560px);overflow:auto;border:1px solid var(--line);border-radius:8px}
+.modal.lista thead th{position:sticky;top:0;z-index:1}
+.modal.lista .lista-q{width:100%;margin-bottom:12px}
 
 /* controles */
 input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
@@ -198,10 +229,8 @@ tr.open .chev{transform:rotate(90deg)}
 .lines td.calc{padding-top:12px}
 .totbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:14px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-2)}
 .totbox b{font-variant-numeric:tabular-nums}
-.descbox{margin-top:14px;padding:10px 14px;border:1px solid var(--line, #ddd);border-radius:var(--radius)}
-.descbox summary{cursor:pointer;font-weight:600}
-.descrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-.descrow select{width:auto}.descrow input{width:160px}
+.descrow{display:flex;gap:8px}
+.descrow select{width:auto;flex:0 0 auto}.descrow input{flex:1;min-width:0}
 .msg{margin-top:12px;padding:10px 12px;border-radius:var(--radius);background:var(--bad-bg);color:var(--bad);font-size:14px}
 .msg.warn{background:var(--warn-bg);color:var(--warn)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin-bottom:14px}
@@ -10873,7 +10902,6 @@ function conPrefijo(code) {
 }
 const sortedProducts = () => [...S.productos.values()].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', {numeric: true}));
 const terceroId = (tipo, key) => tipo + '-' + normId(key);
-const bajoMinimo = p => Number(p.minimo) > 0 && stockOf(p.id) <= Number(p.minimo);
 
 /* ============================ ubicación (B01-C02-A03-RP1) ============================ */
 // Orden fijo: Bodega (2 dígitos) - Cuarto (2) - Anaquel (2) - Repisa (1), o bien Bodega - Cuarto - PT / RF / RESCAD (2).
@@ -10997,7 +11025,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.18-0230';
+const APP_VERSION = '2026.12.21-2015';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11125,7 +11153,8 @@ function v3dCode(s) {
   if (o.A && o.RP) return `${base}-A${o.A.padStart(2,'0')}-RP${Number(o.RP)}`;
   return '';
 }
-function v3dPorCodigo() {
+// Ubicación actual de cada lote: la de su última entrada, salvo que se haya cambiado después en el producto.
+function ubicadorLotes() {
   const ubiLote = new Map();
   for (const f of activeDocs()) {
     if (f.tipo !== 'entrada') continue;
@@ -11136,12 +11165,18 @@ function v3dPorCodigo() {
       if (!prev || sello >= prev.sello) ubiLote.set(k, {ubi: l.ubicacion, sello});
     }
   }
-  const out = {};
+  return x => {
+    const p = S.productos.get(x.pid) || {};
+    const ent = ubiLote.get(x.pid + '|' + x.lote), ov = (p.ubiLotes || {})[x.lote];
+    return (ov && (!ent || ent.sello <= ov.en)) ? ov.ubi : ((ent && ent.ubi) || p.ubicacion || '');
+  };
+}
+function v3dPorCodigo() {
+  const ubiDe = ubicadorLotes(), out = {};
   for (const x of S.inv.lots.values()) {
     if (x.qty <= 0) continue;
     const p = S.productos.get(x.pid) || {};
-    const ent = ubiLote.get(x.pid + '|' + x.lote), ov = (p.ubiLotes || {})[x.lote];
-    const code = v3dCode((ov && (!ent || ent.sello <= ov.en)) ? ov.ubi : ((ent && ent.ubi) || p.ubicacion || ''));
+    const code = v3dCode(ubiDe(x));
     if (!code) continue;
     (out[code] = out[code] || []).push({
       nombre: p.nombre || p.codigo || x.pid,
@@ -11186,23 +11221,67 @@ document.addEventListener('click', e => {
 });
 
 /* ============================ existencias ============================ */
+const LISTAS = {
+  productos: {titulo: 'Productos con existencia', tono: '', vacio: 'No hay productos con existencia.'},
+  lotes: {titulo: 'Lotes activos', tono: '', vacio: 'No hay lotes con existencia.'},
+  porCaducar: {titulo: 'Caducan en 90 días o menos', tono: 'warn', vacio: 'Ningún lote caduca en los próximos 90 días.'},
+  vencidos: {titulo: 'Lotes vencidos con existencia', tono: 'bad', vacio: 'No hay lotes vencidos con existencia.'},
+  negativos: {titulo: 'Lotes con saldo negativo', tono: 'bad', vacio: 'No hay lotes con saldo negativo.'}
+};
+// El número de cada tarjeta es el largo de su lista: así siempre coinciden.
+function resumenStock() {
+  const R = {productos: [], lotes: [], porCaducar: [], vencidos: [], negativos: []};
+  for (const p of sortedProducts()) { // solo productos del catálogo, igual que en la tabla
+    const info = S.inv.byProd.get(p.id); if (!info) continue;
+    if (info.total > 0) R.productos.push({p, info});
+    for (const l of info.lots) {
+      if (l.qty < 0) R.negativos.push({p, l});
+      if (!(l.qty > 0)) continue;
+      R.lotes.push({p, l});
+      if (!l.caducidad) continue;
+      const d = daysUntil(l.caducidad);
+      if (d < 0) R.vencidos.push({p, l}); else if (d <= 90) R.porCaducar.push({p, l});
+    }
+  }
+  const porFecha = (a, b) => a.l.caducidad.localeCompare(b.l.caducidad);
+  R.porCaducar.sort(porFecha); R.vencidos.sort(porFecha);
+  return R;
+}
+function openListaStock(k) {
+  const L = LISTAS[k]; if (!L) return;
+  const items = resumenStock()[k], ubiDe = ubicadorLotes(), deProd = k === 'productos';
+  const filas = items.map(({p, info, l}) => {
+    const ubi = deProd ? p.ubicacion : ubiDe(l), act = deProd ? info.lots.filter(x => x.qty > 0) : null;
+    const cod = `<td class="mono">${esc(p.codigo)}</td><td>${esc(p.nombre)}</td>`, u = `<td>${ubiCard(ubi) || '<span class="muted">—</span>'}</td>`;
+    return {
+      hay: [p.codigo, p.nombre, ubi, ...(p.alias || []), ...(deProd ? act.map(x => x.lote) : [l.lote])].join(' ').toLowerCase(),
+      html: deProd
+        ? `<tr>${cod}${u}<td class="num">${cajaPill(info.total, p.pzsCaja)}${fmtNum(info.total)} ${esc(p.unidad || '')}</td><td class="num">${act.length}</td><td>${cadPill(act.map(x => x.caducidad).filter(Boolean).sort()[0] || '')}</td></tr>`
+        : `<tr>${cod}<td class="mono">${esc(l.lote)}</td>${u}<td class="num">${fmtNum(l.qty)} ${esc(p.unidad || '')}</td><td>${cadPill(l.caducidad)}</td></tr>`
+    };
+  });
+  const cols = deProd ? '<th>Código</th><th>Producto</th><th>Ubicación</th><th class="num">Existencia</th><th class="num">Lotes</th><th>Próxima caducidad</th>'
+    : '<th>Código</th><th>Producto</th><th>Lote</th><th>Ubicación</th><th class="num">Existencia</th><th>Caducidad</th>';
+  const m = openModal(`<div class="modal-head"><h2>${L.titulo} (${items.length})</h2><button class="icon-btn" type="button" data-ls="x" aria-label="Cerrar">✕</button></div>
+    <div class="modal-body">${items.length ? '<input class="lista-q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar en la lista" autofocus>' : ''}<div data-ls-body></div></div>
+    <div class="modal-foot"><button class="btn" type="button" data-ls="x">Cerrar</button></div>`);
+  m.classList.add('lista');
+  const pinta = q => {
+    const v = filas.filter(f => !q || f.hay.includes(q));
+    m.querySelector('[data-ls-body]').innerHTML = v.length
+      ? `<div class="tablewrap"><table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${v.map(f => f.html).join('')}</tbody></table></div>`
+      : `<div class="empty">${items.length ? 'Nada coincide con la búsqueda.' : L.vacio}</div>`;
+  };
+  pinta('');
+  m.addEventListener('input', e => { if (e.target.matches('.lista-q')) pinta(e.target.value.trim().toLowerCase()); });
+  m.addEventListener('click', e => { if (e.target.closest('[data-ls="x"]')) closeModal(); });
+}
 function refreshStock() {
   const body = $('#stock-body'); if (!body) return;
   const q = S.ui.q.trim().toLowerCase();
-  let nProd = 0, nLots = 0, porCad = 0, vencidos = 0, faltantes = 0, bajos = 0;
-  for (const p of S.inv.byProd.values()) {
-    if (!S.productos.has(p.pid)) continue; // producto eliminado del catálogo: no cuenta (igual que en la tabla)
-    if (p.total > 0) nProd++;
-    for (const l of p.lots) {
-      if (l.qty > 0) { nLots++; if (l.caducidad) { const d = daysUntil(l.caducidad); if (d < 0) vencidos++; else if (d <= 90) porCad++; } }
-      if (l.qty < 0) faltantes++;
-    }
-  }
-  for (const p of S.productos.values()) if (bajoMinimo(p)) bajos++;
-  $('#stats').innerHTML = `<div class="stat"><b>${nProd}</b><span>Productos con existencia</span></div><div class="stat"><b>${nLots}</b><span>Lotes activos</span></div>
-    <div class="stat ${porCad ? 'warn' : ''}"><b>${porCad}</b><span>Caducan en 90 días o menos</span></div><div class="stat ${vencidos ? 'bad' : ''}"><b>${vencidos}</b><span>Lotes vencidos con existencia</span></div>
-    <div class="stat ${bajos ? 'warn' : ''}"><b>${bajos}</b><span>Productos bajo el mínimo</span></div>`
-    + (faltantes ? `<div class="stat bad"><b>${faltantes}</b><span>Lotes con saldo negativo</span></div>` : '');
+  const R = resumenStock();
+  $('#stats').innerHTML = Object.keys(LISTAS).filter(k => k !== 'negativos' || R.negativos.length).map(k =>
+    `<button class="stat ${R[k].length ? LISTAS[k].tono : ''}" type="button" data-act="lista-stock" data-lista="${k}" aria-haspopup="dialog"><b>${R[k].length}</b><span>${LISTAS[k].titulo}</span></button>`).join('');
   if (!S.productos.size) {
     body.innerHTML = `<div class="empty"><h3>Aún no hay productos en el almacén</h3><p>Primero captura lo que ya tienes en bodega. Después, cada factura de proveedor suma y cada venta resta.</p>
       <div class="steps"><button class="btn primary" type="button" data-act="new-inicial">Capturar existencias actuales</button><button class="btn" type="button" data-act="new-entrada">Registrar entrada con factura</button></div></div>`;
@@ -11220,13 +11299,12 @@ function refreshStock() {
     const act = info.lots.filter(l => l.qty > 0);
     const next = act.map(l => l.caducidad).filter(Boolean).sort()[0] || '';
     const open = S.ui.open.has(p.id);
-    const minTxt = bajoMinimo(p) ? ` <span class="pill warn">Mínimo ${fmtNum(p.minimo)}</span>` : '';
     rows.push(`<tr class="prod clickable ${open ? 'open' : ''}" data-act="toggle" data-pid="${esc(p.id)}"><td><span class="chev">▸</span><span class="mono">${esc(p.codigo)}</span></td><td>${esc(p.nombre)}</td><td>${ubiCard(p.ubicacion) || '<span class="muted">—</span>'}</td>
-      <td class="num">${fmtNum(info.total)} ${esc(p.unidad || '')}${minTxt}</td><td class="num">${act.length}</td><td>${act.length ? cadPill(next) : '<span class="pill">Agotado</span>'}</td></tr>`);
+      <td class="num">${cajaPill(info.total, p.pzsCaja)}${fmtNum(info.total)} ${esc(p.unidad || '')}</td><td class="num">${act.length}</td><td>${act.length ? cadPill(next) : '<span class="pill">Agotado</span>'}</td></tr>`);
     if (open) {
       const lr = shown.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td class="num">${fmtNum(l.qty)} ${esc(p.unidad || '')}</td><td class="num">${fmtNum(l.out)}</td><td>${l.qty > 0 ? cadPill(l.caducidad) : '—'}</td><td>${fmtDate(l.ultima)}</td>
         <td>${l.qty < 0 ? '<span class="pill bad">Saldo negativo</span>' : l.qty === 0 ? '<span class="pill">Agotado</span>' : '<span class="pill ok">Disponible</span>'}</td></tr>`).join('');
-      rows.push(`<tr class="lots"><td colspan="6">${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
+      rows.push(`<tr class="lots"><td colspan="6">${p.pzsCaja > 0 ? `<p class="note" style="margin:0 0 8px">Caja de ${plural(p.pzsCaja, 'pieza', 'piezas')}${info.total > 0 ? ' · hay ' + enCajas(info.total, p.pzsCaja) : ''}</p>` : ''}${shown.length ? `<table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th class="num">Vendido</th><th>Caducidad</th><th>Última entrada</th><th>Estado</th></tr></thead><tbody>${lr}</tbody></table>` : '<span class="note">Sin lotes con existencia.</span>'}</td></tr>`);
     }
   }
   body.innerHTML = rows.length
@@ -11641,23 +11719,42 @@ function refreshMov(tipo) {
     return;
   }
   const t2 = tipo === 'entrada' ? 'Proveedor' : 'Cliente', t3 = tipo === 'entrada' ? 'Recibió' : 'Vendió';
-  body.innerHTML = `<div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Documento</th><th>${t2}</th><th class="num">Renglones</th><th class="num">Total</th><th>${t3}</th></tr></thead><tbody>${list.map(f => `
+  body.innerHTML = `<div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Documento</th><th>${t2}</th><th class="num">Renglones</th>${tipo === 'entrada' ? '<th class="num">Descuento</th>' : ''}<th class="num">Total</th><th>${t3}</th></tr></thead><tbody>${list.map(f => `
     <tr class="clickable ${f.anulada ? 'anul' : ''}" data-act="detail" data-id="${esc(f.id)}"><td>${fmtDate(f.fecha)}</td>
-    <td>${f.anulada ? anulPill(f) + ' ' : ''}${modoPill(f)} ${esc(docNumero(f))}${f.uuid ? `<div class="mono muted">${esc(f.uuid.slice(0, 8))}…</div>` : ''}</td>
-    <td>${esc(f.terceroNombre || '—')}</td><td class="num">${(f.lineas || []).length}</td><td class="num">${f.total != null ? money(f.total, curOf(f), f.tc) : '—'}</td><td>${esc(docResp(f) || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${f.anulada ? anulPill(f) + ' ' : ''}${modoPill(f)} ${esc(docNumero(f))}${tipo === 'entrada' && f.descuento && f.descuento.monto > 0 ? ' ' + DESC_PILL : ''}${f.uuid ? `<div class="mono muted">${esc(f.uuid.slice(0, 8))}…</div>` : ''}</td>
+    <td>${esc(f.terceroNombre || '—')}</td><td class="num">${(f.lineas || []).length}</td>${tipo !== 'entrada' ? '' : f.descuento && f.descuento.monto > 0 ? `<td class="num descto">−${money(f.descuento.monto, curOf(f), f.tc)}${f.subtotal > 0 ? `<small>${fmtPct(f.descuento.monto / f.subtotal)}</small>` : ''}</td>` : '<td class="num muted">—</td>'}<td class="num">${f.total != null ? money(f.total, curOf(f), f.tc) : '—'}</td><td>${esc(docResp(f) || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+const DESC_PILL = '<span class="pill desc-pill" title="Se compró con descuento" aria-label="Se compró con descuento">−%</span>';
+const fmtPct = x => new Intl.NumberFormat('es-MX', {maximumFractionDigits: 2}).format(x * 100) + '%';
+// Descuento de cada renglón de una entrada. La suma siempre da el descuento de la factura: los centavos de redondeo van al renglón mayor.
+function descPorLinea(f) {
+  const out = (f.lineas || []).map(l => {
+    const con = l.precio !== '' && l.precio != null, imp = con ? r2(importeDe(l)) : null, pct = pctDesc(f, l);
+    return {imp, pct, desc: con ? r2(imp * pct) : null};
+  });
+  const falta = r2(((f.descuento || {}).monto || 0) - out.reduce((s, x) => s + (x.desc || 0), 0));
+  if (falta && Math.abs(falta) <= 0.05 + out.length * 0.01) { const m = out.filter(x => x.desc > 0).sort((a, b) => b.desc - a.desc)[0]; if (m) m.desc = r2(m.desc + falta); }
+  return out;
+}
+function desgloseHTML(f) {
+  const d = f.descuento && f.descuento.monto > 0 ? f.descuento : null, m = n => fmtCur(n, curOf(f)); if (!d) return '';
+  const neto = f.subtotal > 0 ? r2(f.subtotal - d.monto) : null, imp = neto != null && f.total != null ? r2(f.total - neto) : null;
+  return `${neto != null ? `<dt>Subtotal</dt><dd>${m(f.subtotal)}</dd>` : ''}<dt>Descuento</dt><dd>−${m(d.monto)}${d.tipo === 'pct' ? ` (${fmtNum(d.valor)}%)` : ''}</dd>${neto != null ? `<dt>Subtotal con descuento</dt><dd>${m(neto)}</dd>` : ''}${imp != null && imp >= 0 ? `<dt>${etiquetaImp(imp, neto)}</dt><dd>${m(imp)}</dd>` : ''}`;
 }
 function openDetail(id) {
   const f = S.facturas.get(id); if (!f) return;
   const isIn = f.tipo === 'entrada';
-  const lr = (f.lineas || []).map(l => `<tr><td class="mono">${esc(l.codigo)}</td><td>${esc(l.descripcion)}</td><td>${esc(l.unidad || '')}</td><td class="num">${fmtNum(l.cantidad)}</td><td class="mono">${esc(l.lote)}</td><td>${l.caducidad ? fmtDate(l.caducidad) : '—'}</td><td>${ubiCard(l.ubicacion || (S.productos.get(l.pid) || {}).ubicacion) || '—'}</td><td class="num">${l.precio !== '' && l.precio != null ? fmtCur(l.precio, curOf(f)) : '—'}</td></tr>`).join('');
+  const hayDesc = isIn && f.descuento && f.descuento.monto > 0, dl = hayDesc ? descPorLinea(f) : [], md = n => fmtCur(n, curOf(f));
+  const lr = (f.lineas || []).map((l, i) => `<tr><td class="mono">${esc(l.codigo)}</td><td>${esc(l.descripcion)}</td><td>${esc(l.unidad || '')}</td><td class="num">${fmtNum(l.cantidad)}${l.pzsCaja > 0 && l.cajas > 0 ? `<div class="muted" style="font-size:12px">${textoCaja(l)}</div>` : ''}</td><td class="mono">${esc(l.lote)}</td><td>${l.caducidad ? fmtDate(l.caducidad) : '—'}</td><td>${ubiCard(l.ubicacion || (S.productos.get(l.pid) || {}).ubicacion) || '—'}</td><td class="num">${l.precio !== '' && l.precio != null ? (l.pzsCaja > 0 ? fmtUni(l.precio, curOf(f)) : fmtCur(l.precio, curOf(f))) : '—'}${l.pzsCaja > 0 && Number(l.precioCaja) > 0 ? `<div class="muted" style="font-size:12px">${fmtCur(l.precioCaja, curOf(f))} por caja</div>` : ''}</td>${hayDesc ? (dl[i].imp == null ? '<td class="num">—</td><td class="num">—</td><td class="num">—</td>' : `<td class="num">${md(dl[i].imp)}</td><td class="num ${dl[i].desc > 0 ? 'descto' : ''}">${dl[i].desc > 0 ? `−${md(dl[i].desc)}<small>${fmtPct(dl[i].desc / dl[i].imp)}</small>` : 'Sin descuento'}</td><td class="num"><b>${md(r2(dl[i].imp - dl[i].desc))}</b></td>`) : ''}</tr>`).join('')
+    + (hayDesc ? (() => { const s = k => r2(dl.reduce((a, x) => a + (x[k] || 0), 0)), im = s('imp'), de = s('desc'); return `<tr class="tot-desc"><td colspan="8">Total de productos, sin IVA</td><td class="num">${md(im)}</td><td class="num descto">−${md(de)}${im > 0 ? `<small>${fmtPct(de / im)}</small>` : ''}</td><td class="num">${md(r2(im - de))}</td></tr>`; })() : '');
   const conv = f.total != null && curOf(f) !== S.ui.ver && convAmt(f.total, curOf(f), f.tc) != null ? ` <span class="muted">≈ ${money(f.total, curOf(f), f.tc)}</span>` : '';
-  const m = openModal(`<div class="modal-head"><h2>${isIn ? 'Entrada' : 'Salida'}: ${esc(docNumero(f))}</h2>${anulPill(f)}<button class="icon-btn" type="button" data-d="x" aria-label="Cerrar">✕</button></div>
+  const m = openModal(`<div class="modal-head"><h2>${isIn ? 'Entrada' : 'Salida'}: ${esc(docNumero(f))}${hayDesc ? ' ' + DESC_PILL : ''}</h2>${anulPill(f)}<button class="icon-btn" type="button" data-d="x" aria-label="Cerrar">✕</button></div>
     <div class="modal-body"><dl class="kv"><dt>${isIn ? 'Fecha de entrada' : 'Fecha de venta'}</dt><dd>${fmtDate(f.fecha)}</dd>${f.fechaFactura && isIn ? `<dt>Fecha de factura</dt><dd>${fmtDate(f.fechaFactura)}</dd>` : ''}
     <dt>${isIn ? 'Proveedor' : 'Cliente'}</dt><dd>${esc(f.terceroNombre || '—')} ${f.terceroRfc ? `<span class="mono muted">${esc(f.terceroRfc)}</span>` : ''}</dd>
-    ${f.uuid ? `<dt>Folio fiscal</dt><dd class="mono">${esc(f.uuid)}</dd>` : ''}${f.descuento && f.descuento.monto > 0 ? `<dt>Descuento</dt><dd>−${fmtCur(f.descuento.monto, curOf(f))}${f.descuento.tipo === 'pct' ? ` (${fmtNum(f.descuento.valor)}%)` : ''}</dd>` : ''}<dt>Total</dt><dd>${f.total != null ? fmtCur(f.total, curOf(f)) + conv : '—'}</dd><dt>Moneda</dt><dd>${curOf(f)}${f.tc ? ' · TC ' + fmtCur(f.tc, 'MXN') : ''}</dd><dt>${isIn ? 'Recibió' : 'Vendió'}</dt><dd>${esc(docResp(f) || '—')}</dd>
+    ${f.uuid ? `<dt>Folio fiscal</dt><dd class="mono">${esc(f.uuid)}</dd>` : ''}${desgloseHTML(f)}<dt>Total</dt><dd>${f.total != null ? fmtCur(f.total, curOf(f)) + conv : '—'}</dd><dt>Moneda</dt><dd>${curOf(f)}${f.tc ? ' · TC ' + fmtCur(f.tc, 'MXN') : ''}</dd><dt>${isIn ? 'Recibió' : 'Vendió'}</dt><dd>${esc(docResp(f) || '—')}</dd>
     ${isIn ? '' : [['Área / Departamento', f.area], ['Solicitante', f.solicitante], ['Destino', f.destino], ['Motivo de salida', f.motivoSalida], ['No. de pedido', f.pedido], ['Observaciones', f.observaciones]].filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}
     ${f.anulada ? `<dt>${f.anuladaMotivo === 'Corregido' ? 'Corregido' : 'Anulado'}</dt><dd>${fmtDate((f.anuladaEn || '').slice(0, 10))}${f.anuladaMotivo && f.anuladaMotivo !== 'Corregido' && f.anuladaMotivo !== 'Anulado' ? ' · ' + esc(f.anuladaMotivo) : ''}<div class="muted" style="font-size:12px">Este registro ya no cuenta en el almacén. Se elimina solo con el respaldo de la noche.</div></dd>` : ''}</dl>
-    <div class="tablewrap"><table class="tbl inner"><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cant.</th><th>Lote</th><th>Caducidad</th><th>Ubicación</th><th class="num">P. unit.</th></tr></thead><tbody>${lr}</tbody></table></div></div>
+    <div class="tablewrap"><table class="tbl inner"><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cant.</th><th>Lote</th><th>Caducidad</th><th>Ubicación</th><th class="num">P. unit.</th>${hayDesc ? '<th class="num">Importe</th><th class="num">Descuento</th><th class="num">Con descuento</th>' : ''}</tr></thead><tbody>${lr}</tbody></table></div></div>
     <div class="modal-foot">${f.anulada ? '' : `<button class="btn danger" type="button" data-d="del" style="margin-right:auto">Anular</button><button class="btn" type="button" data-d="fix">Corregir</button>`}${isIn ? '' : '<button class="btn primary" type="button" data-d="vale">Vale de salida</button>'}<button class="btn" type="button" data-d="x">Cerrar</button></div>`, {wide: true});
   m.addEventListener('click', async e => {
     const b = e.target.closest('[data-d]'); if (!b) return;
@@ -11686,20 +11783,38 @@ function refreshProd() {
   const body = $('#prod-body'); if (!body) return;
   const q = S.ui.pq.trim().toLowerCase();
   const list = sortedProducts().filter(p => !q || [p.codigo, p.nombre, p.ubicacion, ...(p.alias || [])].join(' ').toLowerCase().includes(q));
-  body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th>Unidad</th><th>Otros códigos</th><th class="num">Precio</th><th class="num">Mínimo</th><th class="num">Existencia</th><th></th></tr></thead><tbody>${list.map(p => `
-    <tr><td class="mono">${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${ubiCard(p.ubicacion) || '<span class="muted">—</span>'}</td><td>${esc(p.unidad || '')}</td><td class="mono muted">${esc((p.alias || []).join(', '))}</td>
-    <td class="num">${Number(p.precio) > 0 ? money(p.precio, curOf(p)) : '—'} <span class="pill">${curOf(p)}</span></td><td class="num">${Number(p.minimo) > 0 ? fmtNum(p.minimo) : '—'}</td>
-    <td class="num">${fmtNum(stockOf(p.id))}${bajoMinimo(p) ? ' <span class="pill warn">Bajo mínimo</span>' : ''}</td>
-    <td class="num"><button class="btn sm" type="button" data-act="edit-prod" data-id="${esc(p.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`
+  body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th>Unidad</th><th>Otros códigos</th><th class="num">Precio</th><th class="num">Existencia</th></tr></thead><tbody>${list.map(p => `
+    <tr class="clickable" data-act="edit-prod" data-id="${esc(p.id)}" tabindex="0" aria-label="Ver y editar ${esc(p.nombre)}"><td class="mono">${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${ubiCard(p.ubicacion) || '<span class="muted">—</span>'}</td><td>${esc(p.unidad || '')}</td><td class="mono muted">${esc((p.alias || []).join(', '))}</td>
+    <td class="num">${Number(p.precio) > 0 ? (p.pzsCaja > 0 && curOf(p) === S.ui.ver ? fmtUni(p.precio, curOf(p)) : money(p.precio, curOf(p))) : '—'} <span class="pill">${curOf(p)}</span></td>
+    <td class="num">${cajaPill(stockOf(p.id), p.pzsCaja)}${fmtNum(stockOf(p.id))}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty"><h3>${S.productos.size ? 'Sin resultados' : 'El catálogo está vacío'}</h3><p>${S.productos.size ? 'Prueba con otra búsqueda.' : 'Los productos se crean solos al capturar existencias o entradas, o puedes agregarlos aquí.'}</p></div>`;
 }
+// Entradas de un producto, la más reciente primero.
+function entradasDe(pid) {
+  return activeDocs().filter(f => f.tipo === 'entrada').sort((a, b) => byDate(b, a)).flatMap(f => (f.lineas || []).filter(l => l.pid === pid).map(l => ({f, l})));
+}
+function costoPieza(pid) { const x = entradasDe(pid).find(x => Number(x.l.precio) > 0); return x ? Number(x.l.precio) : 0; }
+function infoProdHTML(p) {
+  const info = S.inv.byProd.get(p.id) || {total: 0, lots: []}, ent = entradasDe(p.id), ult = ent.find(x => Number(x.l.precio) > 0), z = p.pzsCaja, un = esc(p.unidad || 'PZA');
+  const ubiDe = ubicadorLotes(), act = info.lots.filter(l => l.qty !== 0);
+  const dato = (t, v, extra) => `<div><span>${t}</span><b>${v}</b>${extra ? `<span>${extra}</span>` : ''}</div>`;
+  return `${esCaja(p.unidad) ? `<div class="pconv"><span>Este producto todavía se cuenta por caja.</span><button class="btn sm" type="button" data-p="conv">Pasar a piezas</button></div>` : ''}
+    <div class="pinfo">${dato('Existencia', `${fmtNum(info.total)} ${un}`, enCajas(info.total, z))}
+    ${z > 0 ? dato('Piezas por caja', fmtNum(z)) : ''}
+    ${dato(esCaja(p.unidad) ? 'Costo por caja' : 'Costo por pieza', ult ? fmtUni(ult.l.precio, curOf(ult.f)) : '—', ult ? (pctDesc(ult.f, ult.l) > 0 ? `<b class="cdesc">${fmtUni(ult.l.precio * (1 - pctDesc(ult.f, ult.l)), curOf(ult.f))}</b> ya con descuento` : 'Última compra, sin IVA') : 'Sin compras con precio')}
+    ${ult && z > 0 ? dato('Costo por caja', fmtCur(Number(ult.l.precioCaja) > 0 && ult.l.pzsCaja === z ? ult.l.precioCaja : r2(ult.l.precio * z), curOf(ult.f)), pctDesc(ult.f, ult.l) > 0 ? `<b class="cdesc">${fmtCur((Number(ult.l.precioCaja) > 0 && ult.l.pzsCaja === z ? ult.l.precioCaja : ult.l.precio * z) * (1 - pctDesc(ult.f, ult.l)), curOf(ult.f))}</b> ya con descuento` : '') : ''}
+    ${dato('Última entrada', ent.length ? fmtDate(ent[0].f.fecha) : '—', ent.length ? esc(ent[0].f.terceroNombre || ent[0].f.motivo || '') : '')}</div>
+    ${act.length ? `<details class="pdet"><summary>Lotes (${act.length})</summary><div class="tablewrap"><table class="tbl inner"><thead><tr><th>Lote</th><th class="num">Existencia</th><th>Ubicación</th><th>Caducidad</th></tr></thead><tbody>${act.map(l => `<tr><td class="mono">${esc(l.lote)}</td><td class="num">${fmtNum(l.qty)} ${un}</td><td>${ubiCard(ubiDe(l)) || '—'}</td><td>${cadPill(l.caducidad)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    ${ent.length ? `<details class="pdet"><summary>Historial de entradas (${ent.length})</summary><div class="tablewrap"><table class="tbl inner"><thead><tr><th>Fecha</th><th>Proveedor o motivo</th><th>Cómo entró</th><th class="num">Cantidad</th><th class="num">Precio por ${esCaja(p.unidad) ? 'caja' : 'pieza'}</th></tr></thead><tbody>${ent.map(({f, l}) => `<tr><td>${fmtDate(f.fecha)}</td><td>${esc(f.terceroNombre || f.motivo || '—')}</td><td>${l.pzsCaja > 0 && l.cajas > 0 ? `${plural(l.cajas, 'caja', 'cajas')} de ${fmtNum(l.pzsCaja)}${Number(l.precioCaja) > 0 ? ' a ' + fmtCur(l.precioCaja, curOf(f)) : ''}` : 'Suelto'}</td><td class="num">${fmtNum(l.cantidad)}</td><td class="num">${Number(l.precio) > 0 ? fmtUni(l.precio, curOf(f)) + (pctDesc(f, l) > 0 ? `<div class="muted" style="font-size:12px">${fmtUni(l.precio * (1 - pctDesc(f, l)), curOf(f))} con descuento</div>` : '') : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    <div class="sec-title">Editar datos</div>`;
+}
 function openProd(id) {
-  const p = id ? S.productos.get(id) : null;
-  const m = openModal(`<div class="modal-head"><h2>${p ? 'Editar producto' : 'Nuevo producto'}</h2><button class="icon-btn" type="button" data-p="x" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body"><div class="fields" style="grid-template-columns:1fr 1fr 1fr">
+  const p = id ? S.productos.get(id) : null; if (id && !p) return;
+  const m = openModal(`<div class="modal-head"><h2>${p ? esc(p.nombre) : 'Nuevo producto'}</h2><button class="icon-btn" type="button" data-p="x" aria-label="Cerrar">✕</button></div>
+    <div class="modal-body">${p ? infoProdHTML(p) : ''}<div class="fields">
     <div class="field"><label for="p-cod">Código</label><input id="p-cod" class="mono" value="${esc(p ? p.codigo : '')}" ${p ? 'disabled' : 'autofocus'}></div>
-    <div class="field"><label for="p-uni">Unidad</label><input id="p-uni" value="${esc(p ? p.unidad : 'PZA')}"></div>
-    <div class="field"><label for="p-min">Existencia mínima</label><input id="p-min" type="number" min="0" step="any" value="${esc(p && Number(p.minimo) > 0 ? p.minimo : '')}" placeholder="Sin mínimo"></div>
+    <div class="field"><label for="p-uni">Unidad</label><select id="p-uni">${uniOpts(p ? p.unidad : 'PZA')}</select></div>
+    <div class="field"><label for="p-pzs">Piezas por caja</label><input id="p-pzs" type="number" min="1" step="1" inputmode="numeric" value="${esc(p && p.pzsCaja > 0 ? p.pzsCaja : '')}" placeholder="Solo si se compra por caja"></div>
     <div class="field" style="grid-column:1/-1"><label for="p-nom">Nombre del producto</label><input id="p-nom" value="${esc(p ? p.nombre : '')}"></div>
     <div class="field" style="grid-column:1/-1"><label for="p-ali">Otros códigos del mismo producto (separados por coma)</label><input id="p-ali" class="mono" value="${esc(p ? (p.alias || []).join(', ') : '')}" placeholder="Por ejemplo, el código con que lo factura otro proveedor"></div>
     <div class="field"><label for="p-mon">Moneda del producto</label><select id="p-mon"><option value="MXN" ${curOf(p) === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${curOf(p) === 'USD' ? 'selected' : ''}>USD (dólares)</option></select></div>
@@ -11707,30 +11822,40 @@ function openProd(id) {
     <div class="field" style="grid-column:1/-1"><label>Ubicación en almacén</label>
       <div class="ubi-in" id="p-ubi">${ubiInputsHTML(parseUbi(p && p.ubicacion))}</div>
       <span class="note">${p ? 'Si la cambias, todo lo que hay en existencia de este producto pasa a la nueva ubicación.' : 'Puedes dejarla vacía y registrarla al capturar la primera entrada.'}</span></div></div>
-    <p class="note">Con la existencia mínima, la app avisa cuando toca volver a pedir. El precio de lista se llena solo al capturar el producto, convertido a la moneda del documento con el tipo de cambio.</p>
+    <p class="note">El precio de lista se llena solo al capturar el producto, convertido a la moneda del documento con el tipo de cambio.</p>
     <div class="msg" id="p-msg" hidden role="alert"></div></div>
     <div class="modal-foot">${p ? '<button class="btn danger" type="button" data-p="del" style="margin-right:auto">Eliminar</button>' : ''}<button class="btn" type="button" data-p="x">Cancelar</button><button class="btn primary" type="button" data-p="ok">Guardar</button></div>`);
+  if (p) m.classList.add('prodinfo');
   const msg = t => { const e = m.querySelector('#p-msg'); e.textContent = t; e.hidden = !t; };
   m.addEventListener('input', e => { const t = e.target; if (t.dataset && (t.dataset.u || t.hasAttribute('data-ut'))) { if (t.dataset.u) t.value = t.value.replace(/\D/g, ''); ubiLeer(m.querySelector('#p-ubi')); } });
   m.addEventListener('click', async e => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     if (b.dataset.p === 'x') return closeModal();
+    if (b.dataset.p === 'conv') { if (await convertirAPiezas(p)) { closeModal(); openProd(p.id); } return; }
     if (b.dataset.p === 'del') {
       const nMov = [...S.facturas.values()].filter(f => (f.lineas || []).some(l => l.pid === p.id)).length;
       const stock = Number((S.inv.byProd.get(p.id) || {}).total) || 0;
-      const aviso = nMov ? `Atención: este producto tiene movimientos. Aparece en ${nMov} ${nMov === 1 ? 'documento' : 'documentos'} de entradas o salidas${stock > 0 ? ` y hay ${fmtNum(stock)} ${p.unidad || 'PZA'} en existencia` : ''}. Los documentos no se borran, pero el producto deja de aparecer en Existencias y no se podrá usar en nuevas salidas${stock > 0 ? ', aunque la cantidad siga registrada' : ''}. Pierde también su ubicación, mínimo, precio y otros códigos. Para recuperarlo, créalo otra vez con el mismo código.` : '';
+      const aviso = nMov ? `Atención: este producto tiene movimientos. Aparece en ${nMov} ${nMov === 1 ? 'documento' : 'documentos'} de entradas o salidas${stock > 0 ? ` y hay ${fmtNum(stock)} ${p.unidad || 'PZA'} en existencia` : ''}. Los documentos no se borran, pero el producto deja de aparecer en Existencias y no se podrá usar en nuevas salidas${stock > 0 ? ', aunque la cantidad siga registrada' : ''}. Pierde también su ubicación, precio y otros códigos. Para recuperarlo, créalo otra vez con el mismo código.` : '';
       if (!(await askConfirm('Eliminar producto', `Se quita "${p.nombre}" (${p.codigo}) del catálogo.`, 'Sí, continuar', true, aviso))) return;
       if (!(await askConfirm('Confirma otra vez', `¿Seguro que quieres eliminar "${p.nombre}"? Esta acción no se puede deshacer.`, 'Eliminar definitivamente', true))) return;
       try { await DB.collection('productos').doc(p.id).delete(); closeModal(); toast('Producto eliminado'); } catch (err) { msg(dbErr(err)); }
       return;
     }
     const codigo = m.querySelector('#p-cod').value.trim().toUpperCase(), nombre = m.querySelector('#p-nom').value.trim();
-    const unidad = m.querySelector('#p-uni').value.trim().toUpperCase() || 'PZA';
-    const minimo = parseFloat(m.querySelector('#p-min').value) || 0;
+    let unidad = m.querySelector('#p-uni').value || 'PZA';
+    const minimo = p ? (Number(p.minimo) || 0) : 0; // ya no se captura; se conserva lo guardado
     const moneda = m.querySelector('#p-mon').value === 'USD' ? 'USD' : 'MXN', precio = parseFloat(m.querySelector('#p-pre').value) || 0;
     const alias = m.querySelector('#p-ali').value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
     if (!codigo) return msg('Escribe el código del producto.');
     if (!nombre) return msg('Escribe el nombre del producto.');
+    const pzsTxt = m.querySelector('#p-pzs').value.trim(), pzsCaja = Number(pzsTxt);
+    if (pzsTxt && !(Number.isInteger(pzsCaja) && pzsCaja > 0)) return msg('Las piezas por caja deben ser un número entero mayor a cero.');
+    if (p && esCaja(p.unidad) && !esCaja(unidad) && [...S.facturas.values()].some(f => (f.lineas || []).some(l => l.pid === p.id))) return msg('Este producto ya tiene movimientos contados por caja. Usa el botón "Pasar a piezas" de arriba para que las existencias se conviertan bien.');
+    if (esCaja(unidad) && p && esCaja(p.unidad)) { if (pzsCaja > 0) return msg('Para usar piezas por caja, primero presiona "Pasar a piezas" arriba.'); }
+    else if (esCaja(unidad)) { // la caja es la forma de comprar; se cuenta en piezas
+      if (!(pzsCaja > 0)) return msg('Escribe cuántas piezas trae la caja.');
+      unidad = p ? p.unidad || 'PZA' : 'PZA';
+    }
     const id2 = p ? p.id : normId(codigo);
     if (!p && S.productos.has(id2)) return msg('Ya existe un producto con ese código.');
     const clash = alias.find(a => { const o = findProducto(a); return o && o.id !== id2; });
@@ -11745,7 +11870,7 @@ function openProd(id) {
       for (const l of (info ? info.lots : [])) if (l.qty > 0) ubiLotes[l.lote] = {ubi: nu, en};
     }
     try {
-      await DB.collection('productos').doc(id2).set(Object.assign({codigo: p ? p.codigo : codigo, nombre, unidad, alias, minimo, moneda, precio, ubicacion: p ? (cambioUbi ? nu : (p.ubicacion || '')) : nu, creadoEn: p ? (p.creadoEn || '') : new Date().toISOString()}, Object.keys(ubiLotes).length ? {ubiLotes} : {}));
+      await DB.collection('productos').doc(id2).set(Object.assign({codigo: p ? p.codigo : codigo, nombre, unidad, alias, minimo, moneda, precio, ubicacion: p ? (cambioUbi ? nu : (p.ubicacion || '')) : nu, creadoEn: p ? (p.creadoEn || '') : new Date().toISOString()}, Object.keys(ubiLotes).length ? {ubiLotes} : {}, pzsCaja > 0 ? {pzsCaja} : {}));
       closeModal(); toast('Producto guardado');
     } catch (err) { msg(dbErr(err)); }
   });
@@ -11894,7 +12019,7 @@ function tercProductos(id) {
       if (!seen.has(key)) { seen.add(key); a.docs++; }
       if (fe && (!a.first || fe < a.first)) a.first = fe;
       if (fe > a.last) a.last = fe;
-      const imp = q * (Number(l.precio) || 0);
+      const imp = importeDe(l);
       if (imp) { const v = convAmt(imp, curOf(f), f.tc); a.monto += v == null ? imp : v; }
     }
   }
@@ -12019,8 +12144,11 @@ function parseXML(text) {
     const lm = desc.match(/\bLOTE[:\s#.]+([A-Z0-9][A-Z0-9\-\/]{2,})/i);
     let codigo = m ? m[1] : (noId.length > 1 ? noId : '');
     return {codigo: codigo.toUpperCase(), descripcion: (m ? m[2] : desc).trim(), unidad: (a(c, 'Unidad') || a(c, 'ClaveUnidad')).replace(/\.+$/, '').trim().toUpperCase(),
-      cantidad: String(parseFloat(a(c, 'Cantidad')) || ''), precio: a(c, 'ValorUnitario') ? String(parseFloat(a(c, 'ValorUnitario'))) : '', lote: lm ? lm[1].toUpperCase() : '', caducidad: ''};
+      cantidad: String(parseFloat(a(c, 'Cantidad')) || ''), precio: a(c, 'ValorUnitario') ? String(parseFloat(a(c, 'ValorUnitario'))) : '', lote: lm ? lm[1].toUpperCase() : '', caducidad: '',
+      _desc: parseFloat(a(c, 'Descuento')) || 0, _imp: parseFloat(a(c, 'Importe')) || 0};
   });
+  const descTot = parseFloat(a(comp, 'Descuento')) || 0, porConcepto = descTot > 0 && Math.abs(lineas.reduce((s, l) => s + l._desc, 0) - descTot) <= 0.05;
+  for (const l of lineas) { l.descPct = porConcepto && l._imp > 0 ? r6(Math.min(l._desc / l._imp, 1)) : ''; delete l._desc; delete l._imp; }
   const serie = a(comp, 'Serie'), folio = a(comp, 'Folio');
   return {tipo, uuid: (a(tfd, 'UUID') || '').toUpperCase(), folio: [serie, folio].filter(Boolean).join(' '), fecha: a(comp, 'Fecha').slice(0, 10),
     re: a(emi, 'Rfc').toUpperCase(), reNom: a(emi, 'Nombre'), rr: a(rec, 'Rfc').toUpperCase(), rrNom: a(rec, 'Nombre'),
@@ -12030,7 +12158,7 @@ function parseXML(text) {
 
 /* ============================ formulario de entrada / salida ============================ */
 let M = null;
-const newLine = () => ({codigo: '', descripcion: '', unidad: '', cantidad: '', lote: '', caducidad: '', precio: '', ubicacion: ''});
+const newLine = () => ({codigo: '', descripcion: '', unidad: '', cantidad: '', lote: '', caducidad: '', precio: '', ubicacion: '', caja: false, cajas: '', sueltas: '', pzsCaja: '', precioCaja: '', descPct: ''});
 const withModes = (modes, inner) => `<div class="field" data-modes="${modes}">${inner}</div>`;
 function nextNotaFolio() {
   let max = 0;
@@ -12038,6 +12166,191 @@ function nextNotaFolio() {
   return 'N-' + String(max + 1).padStart(4, '0');
 }
 function invForM() { return M && M.replaces ? deriveInv(buildLots(activeDocs(M.replaces))) : S.inv; }
+
+/* ---------- cajas: todo se cuenta en piezas; la caja solo es la forma de comprar ---------- */
+const esCaja = u => /^(CAJAS?|CJAS?|CJ)$/i.test(String(u || '').trim());
+const UNIDADES = [['PZA', 'Pieza'], ['CAJA', 'Caja'], ['LITRO', 'Litro'], ['MILILITRO', 'Mililitro'], ['KILO', 'Kilo'], ['GRAMO', 'Gramo'], ['FRASCO', 'Frasco'], ['PORRON', 'Porrón'], ['BOLSA', 'Bolsa'], ['METRO', 'Metro']];
+// Las distintas formas de escribir una unidad (y las claves del SAT) se llevan a una sola.
+const UNI_ALIAS = {PZA: 'PZ PZS PZAS PIEZA PIEZAS H87', CAJA: 'CAJAS CJA CJAS CJ XBX', LITRO: 'L LT LTS LITROS LTR', MILILITRO: 'ML MILILITROS MLT', KILO: 'KG KGS KILOS KILOGRAMO KILOGRAMOS KGM', GRAMO: 'G GR GRS GRAMOS GRM', FRASCO: 'FCO FRASCOS', PORRON: 'PORRONES PORRÓN', GALON: 'GALONES GALÓN GLL', PAQUETE: 'PAQ PAQUETES XPK', BOLSA: 'BOLSAS XBG', METRO: 'M MT MTS METROS MTR'};
+function normUni(u) {
+  const x = String(u || '').trim().toUpperCase().replace(/\.+$/, '');
+  for (const k in UNI_ALIAS) if (UNI_ALIAS[k].split(' ').includes(x)) return k;
+  return x;
+}
+function uniOpts(actual) {
+  const v = normUni(actual) || 'PZA', L = UNIDADES.some(u => u[0] === v) ? UNIDADES : [...UNIDADES, [v, v]];
+  return L.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+const r6 = n => Math.round((Number(n) + Number.EPSILON) * 1e6) / 1e6;
+// Precio por pieza a 2 decimales en pantalla; el valor guardado conserva la división completa para que los importes cuadren.
+const fmtUni = (n, cur) => fmtCur(n, cur);
+const plural = (n, uno, varios) => `${fmtNum(n)} ${n === 1 ? uno : varios}`;
+function enCajas(qty, z) {
+  if (!(z > 0) || !(qty > 0)) return '';
+  const n = Math.floor(qty / z + 1e-9), r = r3(qty - n * z);
+  return [n ? plural(n, 'caja completa', 'cajas completas') : '', r ? plural(r, 'pieza suelta', 'piezas sueltas') : ''].filter(Boolean).join(' + ');
+}
+// Etiqueta corta junto a la existencia: 3 × 500, 2 × 500 + 497, o 320 de 500 si no se completa una caja.
+function cajaPill(qty, z) {
+  if (!(z > 0) || !(qty > 0)) return '';
+  const n = Math.floor(qty / z + 1e-9), r = r3(qty - n * z);
+  const t = n ? `${fmtNum(n)} × ${fmtNum(z)}${r ? ' + ' + fmtNum(r) : ''}` : `${fmtNum(r)} de ${fmtNum(z)}`;
+  return `<span class="pill caja-pill" title="${enCajas(qty, z)} (caja de ${fmtNum(z)})">${t}</span> `;
+}
+// Importe de un renglón: por caja se usa el precio exacto de la caja, sin arrastrar el redondeo de la división.
+const importeDe = L => ('caja' in L ? L.caja : L.pzsCaja > 0 && L.cajas > 0) && L.precioCaja !== '' && L.precioCaja != null
+  ? ((parseFloat(L.cajas) || 0) + (parseFloat(L.sueltas) || 0) / (parseFloat(L.pzsCaja) || 1)) * (parseFloat(L.precioCaja) || 0) : (parseFloat(L.cantidad) || 0) * (parseFloat(L.precio) || 0);
+// Piezas -> cajas completas y piezas sueltas, como texto para los campos de captura.
+function aCajas(q, z) { const n = Math.floor(q / z + 1e-9), r = r3(q - n * z); return {cajas: n ? String(n) : '', sueltas: r ? String(r) : ''}; }
+const textoCaja = l => `${l.cajas > 0 ? `${plural(l.cajas, 'caja', 'cajas')} de ${fmtNum(l.pzsCaja)}` : ''}${l.sueltas > 0 ? ` + ${plural(l.sueltas, 'pieza', 'piezas')}` : ''}`;
+const hayCant = L => parseFloat(cantCap(L)) > 0 || (L.caja && parseFloat(L.sueltas) > 0);
+// Pasa un producto que se contaba en cajas a piezas: multiplica sus movimientos y divide sus precios. Devuelve las piezas por caja, o 0 si se cancela.
+function convertirAPiezas(p) {
+  return new Promise(res => {
+    const docs = [...S.facturas.values()].filter(f => (f.lineas || []).some(l => l.pid === p.id && !(l.pzsCaja > 0)));
+    const g = String(p.nombre || '').match(/(\d[\d,]*)\s*(?:PZS?|PZAS?|PIEZAS?)\b/i), stock = stockOf(p.id);
+    const m = openModal(`<div class="modal-head"><h2>Pasar a piezas</h2></div>
+      <div class="modal-body"><p style="margin-top:0"><b>${esc(p.nombre)}</b> tiene la unidad Caja. Para contarlo en piezas, escribe cuántas trae cada caja.</p>
+      <div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="cv-z">Piezas por caja</label><input id="cv-z" type="number" min="1" step="1" inputmode="numeric" autofocus value="${esc(p.pzsCaja || (g ? g[1].replace(/,/g, '') : ''))}"></div></div>
+      <p id="cv-res" style="margin:0 0 8px;font-weight:600"></p>
+      <p class="note">Al convertir se ${docs.length === 1 ? 'actualiza' : 'actualizan'} ${plural(docs.length, 'movimiento', 'movimientos')} de este producto. Los importes no cambian y el historial conserva cuántas cajas fueron.</p>
+      <div class="msg" id="cv-msg" hidden role="alert"></div></div>
+      ${docs.length ? `<div class="modal-foot"><button class="btn" type="button" data-cv="0" style="margin-right:auto">Cancelar</button><button class="btn" type="button" data-cv="2">Ya está en piezas</button><button class="btn primary" type="button" data-cv="1">Son cajas: convertir</button></div>` : `<div class="modal-foot"><button class="btn" type="button" data-cv="0">Cancelar</button><button class="btn primary" type="button" data-cv="1">Pasar a piezas</button></div>`}`, {sticky: true});
+    const z = () => { const v = Number(m.querySelector('#cv-z').value); return Number.isInteger(v) && v > 0 ? v : 0; };
+    const pinta = () => { m.querySelector('#cv-res').innerHTML = !docs.length ? '' : `Hoy la existencia dice ${fmtNum(stock)}.${z() ? `<br>Si son cajas: quedan ${plural(r3(stock * z()), 'pieza', 'piezas')}.` : ''}<br>Si ya son piezas: se queda en ${fmtNum(stock)}.`; };
+    m.addEventListener('input', pinta); pinta();
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-cv]'); if (!b) return;
+      if (b.dataset.cv === '0') { closeModal(); return res(0); }
+      const n = z(), msg = m.querySelector('#cv-msg');
+      if (b.dataset.cv === '2') { // las cantidades ya son piezas: solo se corrige la unidad, sin tocar movimientos
+        b.disabled = true;
+        try {
+          const c = JSON.parse(JSON.stringify(S.productos.get(p.id) || p)); delete c.id;
+          await DB.collection('productos').doc(p.id).set(Object.assign(c, {unidad: 'PZA'}, n ? {pzsCaja: n} : {}));
+          closeModal(); toast('Listo: la unidad ahora es Pieza'); res(-1);
+        } catch (err) { msg.textContent = dbErr(err); msg.hidden = false; b.disabled = false; }
+        return;
+      }
+      if (!n) { msg.textContent = 'Escribe un número entero de piezas, mayor a cero.'; msg.hidden = false; return; }
+      b.disabled = true;
+      try {
+        // Los renglones ya convertidos llevan pzsCaja: si algo se interrumpe, se puede repetir sin multiplicar dos veces.
+        for (const f of docs) {
+          const copy = JSON.parse(JSON.stringify(f)); delete copy.id;
+          copy.lineas = copy.lineas.map(l => l.pid !== p.id || l.pzsCaja > 0 ? l : Object.assign(l, {cajas: Number(l.cantidad) || 0, pzsCaja: n, precioCaja: l.precio ?? '',
+            cantidad: r3((Number(l.cantidad) || 0) * n), precio: l.precio === '' || l.precio == null ? '' : r6(Number(l.precio) / n), unidad: 'PZA'}));
+          await DB.collection('facturas').doc(f.id).set(copy);
+        }
+        const c = JSON.parse(JSON.stringify(S.productos.get(p.id) || p)); delete c.id;
+        await DB.collection('productos').doc(p.id).set(Object.assign(c, {unidad: 'PZA', pzsCaja: n, precio: Number(c.precio) > 0 ? r6(Number(c.precio) / n) : (c.precio || 0)}));
+        closeModal(); toast('Listo: ahora se cuenta en piezas'); res(n);
+      } catch (err) { msg.textContent = dbErr(err); msg.hidden = false; b.disabled = false; }
+    });
+  });
+}
+// En captura, con la unidad en Caja: Cant. son cajas y P. unit. es el precio de la caja. Las piezas se calculan.
+function lineaACaja(L, p, precioEsDeCaja) {
+  const pzs = p && p.pzsCaja > 0 ? p.pzsCaja : 0;
+  L.caja = true; L.pzsCaja = L.pzsCaja || (pzs ? String(pzs) : ''); L.cajas = L.cantidad;
+  L.precioCaja = L.precio === '' ? '' : (L.precioAuto && !precioEsDeCaja ? (pzs ? String(r2(L.precio * pzs)) : '') : L.precio);
+  L.precioAuto = false;
+  L.unidad = p && p.unidad && !esCaja(p.unidad) ? p.unidad : 'PZA';
+}
+function lineaSinCaja(L) { if (L.caja) Object.assign(L, {caja: false, cantidad: L.cajas ?? '', sueltas: '', precio: L.precioCaja ?? ''}); }
+function calcCaja(L) {
+  if (!L.caja) return;
+  const c = parseFloat(L.cajas), z = parseFloat(L.pzsCaja), pc = parseFloat(L.precioCaja);
+  const s = parseFloat(L.sueltas) || 0;
+  L.cantidad = (c > 0 || s > 0) && z > 0 ? String(r3((c || 0) * z + s)) : '';
+  L.precio = L.precioCaja !== '' && pc >= 0 && z > 0 ? String(r6(pc / z)) : '';
+}
+const cantCap = L => L.caja ? L.cajas : L.cantidad, precioCap = L => L.caja ? L.precioCaja : L.precio; // lo que se ve en el renglón
+// Salidas: lo comprado por caja se puede vender por pieza o por caja completa. Siempre se descuentan piezas.
+function pintaSalida() {
+  const pide = new Map();
+  for (const L of M.lineas) { calcCaja(L); const p = findProducto(L.codigo); if (p) pide.set(p.id, (pide.get(p.id) || 0) + (parseFloat(L.cantidad) || 0)); }
+  M.lineas.forEach((L, i) => {
+    const tr = M.el.querySelector(`tr[data-i="${i}"]`), cr = M.el.querySelector(`tr[data-ci="${i}"]`); if (!tr || !cr) return;
+    const p = findProducto(L.codigo), z = L.caja ? parseFloat(L.pzsCaja) : (p && p.pzsCaja) || 0, viejo = !!p && esCaja(p.unidad), porCaja = !!p && !viejo && z > 0;
+    const uni = tr.querySelector('[data-uni]'), base = normUni(p && p.unidad) || 'PZA', nom = (UNIDADES.find(u => u[0] === base) || [base, base])[1];
+    const quiere = porCaja ? base + (L.caja ? '|c' : '|p') : 't' + (p ? base : '');
+    if (uni.dataset.v !== quiere) { // solo se redibuja si cambió, para no quitar el foco
+      uni.dataset.v = quiere; uni.className = porCaja ? '' : 'calc';
+      uni.innerHTML = porCaja ? `<select data-f="unidad" aria-label="Unidad de la salida"><option value="${esc(base)}" ${L.caja ? '' : 'selected'}>${esc(nom)}</option><option value="CAJA" ${L.caja ? 'selected' : ''}>Caja</option></select>` : (p ? esc(nom) : '—');
+    }
+    const c = tr.querySelector('[data-f="cantidad"]'), pr = tr.querySelector('[data-f="precio"]');
+    for (const [x, v] of [[c, cantCap(L)], [pr, precioCap(L)]]) if (x.value !== String(v ?? '')) x.value = v ?? '';
+    c.placeholder = L.caja ? 'Cajas' : ''; pr.placeholder = L.caja ? 'Por caja' : ''; c.step = L.caja ? '1' : 'any';
+    const cs = cr.querySelector('[data-cj="sueltas"]'); cr.querySelector('[data-csbox]').hidden = !(porCaja && L.caja); if (cs.value !== String(L.sueltas ?? '')) cs.value = L.sueltas ?? '';
+    c.setAttribute('aria-label', L.caja ? 'Cantidad de cajas' : 'Cantidad'); pr.setAttribute('aria-label', L.caja ? 'Precio por caja' : 'Precio unitario');
+    const h = cr.querySelector('[data-cjhint]'); h.className = 'hint' + (viejo ? ' warn' : ''); cr.querySelector('[data-mv="convertir"]').hidden = !viejo;
+    if (viejo) h.textContent = 'Este producto todavía se cuenta por caja. Para vender piezas sueltas, pásalo a piezas.';
+    else if (porCaja) {
+      const q = parseFloat(L.cantidad) || 0, hay = stockOf(p.id, M.inv), queda = r3(hay - pide.get(p.id));
+      const nc = parseFloat(L.cajas) || 0, ns = parseFloat(L.sueltas) || 0, verbo = (L.caja && nc ? nc : q) === 1 && !(L.caja && nc && ns) ? 'Sale' : 'Salen';
+      const partes = L.caja ? [nc ? `${plural(nc, 'caja', 'cajas')} de ${fmtNum(z)}` : '', ns ? `${plural(ns, 'pieza suelta', 'piezas sueltas')}${parseFloat(L.precioCaja) > 0 ? ` a ${fmtUni(L.precioCaja / z, M.moneda)} c/u` : ''}` : ''].filter(Boolean).join(' + ') : '';
+      const sale = !(q > 0) ? (L.caja ? `Caja de ${fmtNum(z)}. Escribe cuántas cajas salen.` : `Caja de ${fmtNum(z)}. Elige en Unidad si sale por pieza o por caja.`)
+        : !Number.isInteger(nc) && L.caja ? '<span style="color:var(--bad);font-weight:600">Pon cajas completas en Cant. y el resto en Piezas sueltas.</span>'
+        : `${verbo} ${partes ? partes + ' = ' : ''}<b class="ppz">${plural(q, 'pieza', 'piezas')}</b>`;
+      h.innerHTML = sale + (q > 0 ? (queda >= 0 ? ` Quedan ${fmtNum(queda)} ${cajaPill(queda, z)}` : ` <span style="color:var(--bad);font-weight:600">No alcanza: solo hay ${fmtNum(hay)}</span> ${cajaPill(hay, z)}`) : ` Hay ${fmtNum(hay)} ${cajaPill(hay, z)}`);
+    } else h.textContent = '';
+    cr.hidden = !viejo && !porCaja;
+    recalcRow(i);
+  });
+}
+function unidadSalida(i, u) {
+  const L = M.lineas[i], p = findProducto(L.codigo); if (!p) return;
+  if (u === 'CAJA' && !L.caja && p.pzsCaja > 0) { // 3 -> 3 cajas; 547 -> 1 caja + 47 piezas
+    const q = parseFloat(L.cantidad) || 0;
+    Object.assign(L, {caja: true, pzsCaja: String(p.pzsCaja), cajas: L.cantidad, sueltas: '', precioCaja: parseFloat(L.precio) >= 0 ? String(r2(L.precio * p.pzsCaja)) : ''}, q >= p.pzsCaja ? aCajas(q, p.pzsCaja) : {});
+  } else if (u !== 'CAJA' && L.caja) Object.assign(L, {caja: false, cantidad: parseFloat(L.sueltas) > 0 ? L.cantidad : L.cajas, sueltas: '', precio: parseFloat(L.precioCaja) >= 0 ? String(r6(L.precioCaja / L.pzsCaja)) : ''});
+  calcCaja(L); updateRow(i); pintaSalida(); recalcTotals();
+  const c = M.el.querySelector(`tr[data-i="${i}"] [data-f="cantidad"]`); if (c) { c.focus(); c.select(); }
+}
+function pintaCaja(i) {
+  if (M.tipo === 'salida') return pintaSalida();
+  const L = M.lineas[i], tr = M.el.querySelector(`tr[data-i="${i}"]`), cr = M.el.querySelector(`tr[data-ci="${i}"]`); if (!tr || !cr) return;
+  calcCaja(L);
+  const pon = (x, v) => { if (x.value !== String(v ?? '')) x.value = v ?? ''; };
+  const c = tr.querySelector('[data-f="cantidad"]'), pr = tr.querySelector('[data-f="precio"]');
+  pon(c, cantCap(L)); pon(pr, precioCap(L));
+  c.placeholder = L.caja ? 'Cajas' : ''; pr.placeholder = L.caja ? 'Por caja' : '';
+  c.setAttribute('aria-label', L.caja ? 'Cantidad de cajas' : 'Cantidad'); pr.setAttribute('aria-label', L.caja ? 'Precio por caja' : 'Precio unitario');
+  tr.querySelector('[data-f="unidad"]').innerHTML = uniOpts(L.caja ? 'CAJA' : L.unidad);
+  const p = findProducto(L.codigo), viejo = !L.caja && !!p && esCaja(p.unidad), h = cr.querySelector('[data-cjhint]'); h.className = 'hint';
+  cr.querySelector('[data-cjbox]').hidden = !L.caja; cr.querySelector('[data-mv="convertir"]').hidden = !viejo;
+  pon(cr.querySelector('[data-cj="pzsCaja"]'), L.pzsCaja);
+  if (L.caja) {
+    const n = parseFloat(L.cajas), z = parseFloat(L.pzsCaja), pc = parseFloat(L.precioCaja);
+    if (!(z > 0)) { h.textContent = 'Escribe cuántas piezas trae cada caja.'; h.classList.add('warn'); }
+    else h.innerHTML = [n > 0 ? `${plural(n, 'caja', 'cajas')} = ${plural(Number(L.cantidad), 'pieza', 'piezas')}` : '', L.precio !== '' ? `${fmtCur(pc, M.moneda)} por caja` : '', L.precio !== '' ? `<b class="ppz">${fmtUni(Number(L.precio), M.moneda)} por pieza</b>` : ''].filter(Boolean).join(' · ').replace(' · <b', ' <b') || 'Escribe cuántas cajas entraron y el precio de cada una.';
+  } else if (viejo) { h.textContent = 'Este producto todavía se cuenta por caja.'; h.classList.add('warn'); }
+  else if (p && p.pzsCaja > 0) { h.textContent = `Se ha comprado en caja de ${fmtNum(p.pzsCaja)}. Si son cajas, elige Caja en Unidad.`; h.classList.add('warn'); }
+  else h.textContent = '';
+  cr.hidden = !L.caja && !h.textContent;
+  recalcRow(i);
+}
+async function pasarLinea(i) { // producto que todavía se cuenta por caja
+  const p = findProducto(M.lineas[i].codigo), mine = M; if (!p) return;
+  const n = await convertirAPiezas(p); if (M !== mine) return;
+  if (n < 0) { M.inv = invForM(); for (const X of M.lineas) { const o = findProducto(X.codigo); if (o && o.id === p.id) { lineaSinCaja(X); X.unidad = 'PZA'; } } }
+  if (n > 0) {
+    M.inv = invForM(); const q = S.productos.get(p.id);
+    for (const X of M.lineas) { const o = findProducto(X.codigo); if (o && o.id === p.id && !X.caja) lineaACaja(X, q, true); }
+  }
+  rebuildLines();
+}
+async function cambiarUnidad(i, u) {
+  if (M.tipo === 'salida') return unidadSalida(i, u);
+  const L = M.lineas[i], p = findProducto(L.codigo);
+  if (u === 'CAJA') {
+    if (p && esCaja(p.unidad)) { await pasarLinea(i); return; }
+    if (!L.caja) lineaACaja(L, p);
+  } else { lineaSinCaja(L); L.unidad = u; }
+  pintaCaja(i); updateRow(i); recalcTotals();
+  if (L.caja) { const x = M.el.querySelector(`tr[data-ci="${i}"] [data-cj="pzsCaja"]`); if (x) x.focus(); }
+}
 
 function openMov(tipo, modo, from) {
   const isIn = tipo === 'entrada';
@@ -12050,7 +12363,8 @@ function openMov(tipo, modo, from) {
     if (from.descuento && from.descuento.valor > 0) Object.assign(M, {descTipo: from.descuento.tipo === 'monto' ? 'monto' : 'pct', descValor: String(from.descuento.valor)});
     Object.assign(M, {uuid: from.uuid || '', folio: from.folio || '', fecha: from.fecha || todayISO(), fechaFactura: from.fechaFactura || '', rfc: from.terceroRfc || '', nombre: from.terceroNombre || '',
       total: from.total != null ? String(from.total) : '', motivo: from.motivo || MOTIVOS[tipo][0], resp: docResp(from), iva: M.modo === 'foto' ? '16' : 'none',
-      lineas: (from.lineas || []).map(l => ({codigo: l.codigo || '', descripcion: l.descripcion || '', unidad: l.unidad || '', cantidad: String(l.cantidad ?? ''), lote: l.lote || '', caducidad: l.caducidad || '', precio: l.precio === '' || l.precio == null ? '' : String(l.precio), ubicacion: l.ubicacion || ''}))});
+      lineas: (from.lineas || []).map(l => ({codigo: l.codigo || '', descripcion: l.descripcion || '', unidad: l.unidad || '', cantidad: String(l.cantidad ?? ''), lote: l.lote || '', caducidad: l.caducidad || '', precio: l.precio === '' || l.precio == null ? '' : String(l.precio), ubicacion: l.ubicacion || '',
+        caja: l.pzsCaja > 0 && l.cajas > 0, ...(tipo === 'salida' && l.pzsCaja > 0 && l.cajas > 0 ? aCajas(Number(l.cantidad) || 0, l.pzsCaja) : {cajas: String(l.cajas ?? '')}), pzsCaja: String(l.pzsCaja ?? ''), precioCaja: String(l.precioCaja ?? ''), descPct: l.descPct ?? ''}))});
     if (!M.lineas.length) M.lineas = [newLine()];
   }
   M.inv = invForM();
@@ -12091,6 +12405,7 @@ function movHTML() {
           ${withModes('foto xml nota ajuste', `<label for="h-mon">Moneda de los precios</label><select id="h-mon" data-h="moneda"><option value="MXN" ${M.moneda === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${M.moneda === 'USD' ? 'selected' : ''}>USD (dólares)</option></select>`)}
           ${withModes('foto xml nota ajuste', `<label for="h-tc">Tipo de cambio (pesos por USD)</label><input id="h-tc" type="number" step="0.0001" min="0" inputmode="decimal" data-h="tc" value="${esc(M.tc)}" placeholder="Ej. 18.25">`)}
           ${withModes('foto xml nota ajuste', `<label for="h-resp">${isIn ? 'Recibió' : 'Vendió / entregó'}</label><input id="h-resp" data-h="resp" value="${esc(M.resp)}" autocomplete="off">`)}
+          ${isIn ? withModes('foto', `<label for="h-desc">Descuento (opcional)</label><div class="descrow"><select data-h="descTipo" aria-label="Tipo de descuento"><option value="pct" ${M.descTipo === 'pct' ? 'selected' : ''}>%</option><option value="monto" ${M.descTipo === 'monto' ? 'selected' : ''}>$</option></select><input id="h-desc" type="number" step="0.01" min="0" inputmode="decimal" data-h="descValor" value="${esc(M.descValor)}" placeholder="Ej. 30 o 4000"></div><span class="note">Se resta antes del IVA <b id="desc-res"></b></span>`).replace('class="field"', 'class="field span2"') : ''}
           ${isIn ? '' : (() => {
             const prev = k => [...new Set([...S.facturas.values()].map(f => f[k]).filter(Boolean))].slice(0, 60).map(v => `<option value="${esc(v)}">`).join('');
             return withModes('foto xml nota ajuste', `<label for="h-area">Área / Departamento</label><input id="h-area" data-h="area" value="${esc(M.area)}" list="dl-area" autocomplete="off"><datalist id="dl-area">${prev('area')}</datalist>`)
@@ -12104,10 +12419,6 @@ function movHTML() {
         <div class="chips" id="sugeridos" hidden></div>
         <div class="sec-title">Productos<span class="spacer"></span><span class="note"><span class="kbd">Enter</span> siguiente campo · <span class="kbd">Ctrl+Enter</span> guardar</span><button class="btn sm" type="button" data-mv="add">+ Agregar renglón</button></div>
         <div class="tablewrap"><table class="tbl lines" id="lines"></table></div>
-        ${isIn ? `<details class="descbox" data-modes="foto nota" ${Number(M.descValor) > 0 ? 'open' : ''}><summary>Descuento de la factura <span class="muted" id="desc-res"></span></summary>
-          <div class="descrow"><select data-h="descTipo" aria-label="Tipo de descuento"><option value="pct" ${M.descTipo === 'pct' ? 'selected' : ''}>Porcentaje (%)</option><option value="monto" ${M.descTipo === 'monto' ? 'selected' : ''}>Cantidad ($)</option></select>
-          <input type="number" step="0.01" min="0" inputmode="decimal" data-h="descValor" value="${esc(M.descValor)}" placeholder="Ej. 30 o 4000" aria-label="Descuento"></div>
-          <p class="note" style="margin:6px 0 0">Se resta del subtotal antes del IVA, como viene en la factura (por ejemplo −30% o −$4,000).</p></details>` : ''}
         <div class="totbox" id="totres"></div>
         <div class="msg" id="mov-msg" role="alert" hidden></div>
       </div>
@@ -12152,8 +12463,8 @@ function setModo(m) {
 function linesHTML() {
   const isIn = M.tipo === 'entrada';
   const head = isIn
-    ? '<thead><tr><th style="width:105px">Código</th><th>Descripción</th><th style="width:76px">Unidad</th><th style="width:76px">Cant.</th><th style="width:120px">Lote</th><th style="width:148px">Caducidad</th><th style="width:96px">P. unit.</th><th class="num" style="width:96px">Importe</th><th style="width:66px"></th></tr></thead>'
-    : '<thead><tr><th style="width:120px">Código</th><th style="width:76px">Cant.</th><th>Lote (existencia)</th><th style="width:150px">Ubicación</th><th style="width:140px">Caducidad</th><th class="num" style="width:70px">Disp.</th><th style="width:96px">P. unit.</th><th class="num" style="width:96px">Importe</th><th style="width:40px"></th></tr></thead>';
+    ? '<thead><tr><th style="width:105px">Código</th><th>Descripción</th><th style="width:104px">Unidad</th><th style="width:76px">Cant.</th><th style="width:120px">Lote</th><th style="width:148px">Caducidad</th><th style="width:96px">P. unit.</th><th class="num" style="width:96px">Importe</th><th style="width:66px"></th></tr></thead>'
+    : '<thead><tr><th style="width:120px">Código</th><th style="width:94px">Unidad</th><th style="width:70px">Cant.</th><th style="min-width:130px">Lote (existencia)</th><th style="width:152px">Ubicación</th><th style="width:118px">Caducidad</th><th class="num" style="width:62px">Disp.</th><th style="width:92px">P. unit.</th><th class="num" style="width:92px">Importe</th><th style="width:36px"></th></tr></thead>';
   return head + '<tbody>' + M.lineas.map((_, i) => lineRowHTML(i)).join('') + '</tbody>';
 }
 function lineRowHTML(i) {
@@ -12164,15 +12475,19 @@ function lineRowHTML(i) {
   const imp = '<td class="num calc" data-imp>—</td>';
   const u = parseUbi(L.ubicacion);
   const ubiRow = `<tr class="ubi-row" data-ui="${i}"><td></td><td colspan="8"><div class="ubi-in ubi-line"><span class="ubi-tag">Ubicación</span>${ubiInputsHTML(u)}<span class="hint" data-ubihint></span></div></td></tr>`;
-  if (isIn) return `<tr data-i="${i}">${code}<td><input data-f="descripcion" value="${esc(L.descripcion)}" aria-label="Descripción"></td><td><input data-f="unidad" value="${esc(L.unidad)}" aria-label="Unidad" placeholder="PZA"></td>${qty}
+  const cajaRow = `<tr class="ubi-row caja-row" data-ci="${i}" hidden><td></td><td colspan="8"><div class="caja-line"><label data-cjbox>Piezas por caja <input data-cj="pzsCaja" type="number" min="1" step="1" inputmode="numeric"></label>
+    <span class="hint" data-cjhint></span><button class="btn sm" type="button" data-mv="convertir" hidden>Pasar a piezas</button></div></td></tr>`;
+  if (isIn) return `<tr data-i="${i}">${code}<td><input data-f="descripcion" value="${esc(L.descripcion)}" aria-label="Descripción"></td><td><select data-f="unidad" aria-label="Unidad">${uniOpts(L.caja ? 'CAJA' : L.unidad)}</select></td>${qty}
     <td><input data-f="lote" class="mono" value="${esc(L.lote)}" aria-label="Lote" autocomplete="off"></td><td><input data-f="caducidad" type="date" value="${esc(L.caducidad)}" aria-label="Caducidad"><span class="hint" data-lothint></span></td>${price}${imp}
-    <td><div class="acts"><button class="icon-btn" type="button" data-mv="dup" title="Mismo producto, otro lote" aria-label="Duplicar renglón">⧉</button><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></div></td></tr>${ubiRow}`;
-  return `<tr data-i="${i}">${code}${qty}<td><select data-f="lote" aria-label="Lote"><option value="">Elige un producto</option></select></td><td data-ubi>—</td><td data-cad class="calc">—</td><td class="num calc" data-disp>—</td>${price}${imp}
-    <td><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></td></tr>`;
+    <td><div class="acts"><button class="icon-btn" type="button" data-mv="dup" title="Mismo producto, otro lote" aria-label="Duplicar renglón">⧉</button><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></div></td></tr>${cajaRow}${ubiRow}`;
+  return `<tr data-i="${i}">${code}<td data-uni class="calc">—</td>${qty}<td><select data-f="lote" aria-label="Lote"><option value="">Elige un producto</option></select></td><td data-ubi>—</td><td data-cad class="calc">—</td><td class="num calc" data-disp>—</td>${price}${imp}
+    <td><button class="icon-btn" type="button" data-mv="del" aria-label="Quitar renglón">✕</button></td></tr>
+    <tr class="ubi-row caja-row" data-ci="${i}" hidden><td></td><td colspan="9"><div class="caja-line"><label data-csbox hidden>+ Piezas sueltas <input data-cj="sueltas" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional"></label><span class="hint" data-cjhint></span><button class="btn sm" type="button" data-mv="convertir" hidden>Pasar a piezas</button></div></td></tr>`;
 }
 function rebuildLines() {
   M.el.querySelector('#lines').innerHTML = linesHTML();
-  M.lineas.forEach((_, i) => { updateRow(i); recalcRow(i); });
+  M.lineas.forEach((L, i) => { calcCaja(L); updateRow(i); recalcRow(i); if (M.tipo === 'entrada') pintaCaja(i); });
+  if (M.tipo === 'salida') pintaCaja(0);
   recalcTotals();
 }
 function lineKey(L) {
@@ -12199,7 +12514,7 @@ function updateRow(i) {
     if (p) {
       msg = 'En catálogo'; cls = 'ok';
       if (!L.descripcion) { L.descripcion = p.nombre; tr.querySelector('[data-f="descripcion"]').value = p.nombre; }
-      if (!L.unidad && p.unidad) { L.unidad = p.unidad; tr.querySelector('[data-f="unidad"]').value = p.unidad; }
+      if (!L.unidad && p.unidad) { L.unidad = p.unidad; tr.querySelector('[data-f="unidad"]').innerHTML = uniOpts(L.unidad); }
       if (!L.ubicacion && !L.ubiTouched && p.ubicacion) {
         L.ubicacion = p.ubicacion; const o = parseUbi(p.ubicacion), ur = M.el.querySelector(`tr[data-ui="${i}"]`);
         ubiPoner(ur, o);
@@ -12264,12 +12579,20 @@ function fefoSplit(L) {
 }
 function recalcRow(i) {
   const tr = M.el.querySelector(`tr[data-i="${i}"]`); if (!tr) return;
-  const L = M.lineas[i], c = parseFloat(L.cantidad), p = parseFloat(L.precio);
-  tr.querySelector('[data-imp]').textContent = (c > 0 && p >= 0 && L.precio !== '') ? fmtCur(r2(c * p), M.moneda) : '—';
+  const L = M.lineas[i], c = hayCant(L) ? 1 : 0, p = parseFloat(precioCap(L));
+  tr.querySelector('[data-imp]').textContent = (c > 0 && p >= 0 && precioCap(L) !== '') ? fmtCur(r2(importeDe(L)), M.moneda) : '—';
 }
 const fmtMoneyM = n => fmtCur(n, M ? M.moneda : 'MXN');
+// En un XML los impuestos salen de la factura: si equivalen al 16% se llaman IVA; si no (IEPS, tasa 0 mixta, retenciones), Impuestos.
+const etiquetaImp = (imp, neto) => Math.abs(imp - neto * 0.16) <= 0.05 ? 'IVA (16%)' : (imp === 0 ? 'IVA' : 'Impuestos');
+// Parte del precio que se descontó en una entrada guardada: por concepto si el XML la trae, o proporcional al total.
+function pctDesc(f, l) {
+  if (!(f.descuento && f.descuento.monto > 0)) return 0;
+  if (l.descPct !== '' && l.descPct != null) return Number(l.descPct) || 0;
+  return f.subtotal > 0 ? Math.min(f.descuento.monto / f.subtotal, 1) : 0;
+}
 function descMonto() {
-  if (!M || M.tipo !== 'entrada' || !(M.modo === 'foto' || M.modo === 'nota')) return 0;
+  if (!M || M.tipo !== 'entrada' || !(M.modo === 'foto' || M.modo === 'nota' || M.modo === 'xml')) return 0;
   const v = parseFloat(M.descValor); if (!(v > 0)) return 0;
   const d = M.descTipo === 'monto' ? v : M.subtotal * Math.min(v, 100) / 100;
   return r2(Math.min(d, M.subtotal));
@@ -12278,10 +12601,10 @@ function recalcTotals() {
   if (!M) return;
   let sub = 0, any = false, priced = true;
   for (const L of M.lineas) {
-    const c = parseFloat(L.cantidad), p = parseFloat(L.precio);
+    const c = hayCant(L) ? 1 : 0, p = parseFloat(precioCap(L));
     if (!(c > 0)) continue;
     any = true;
-    if (L.precio !== '' && p >= 0) sub += c * p; else priced = false;
+    if (precioCap(L) !== '' && p >= 0) sub += importeDe(L); else priced = false;
   }
   M.subtotal = r2(sub);
   M.desc = descMonto();
@@ -12299,15 +12622,20 @@ function recalcTotals() {
       const d = r2(M.subtotal - M.xmlSub);
       html += Math.abs(d) <= 0.05 ? '<span class="pill ok">Igual que el XML</span>' : `<span class="pill warn">Difiere del XML por ${fmtMoneyM(Math.abs(d))}: revisa cantidades</span>`;
     }
+    const totX = parseFloat(M.total), imp = r2(totX - neto);
+    if (M.tipo === 'entrada' && any && priced && totX >= 0 && M.total !== '' && imp >= 0) html += `<span>${etiquetaImp(imp, neto)} <b>${fmtMoneyM(imp)}</b></span><span>Total <b>${fmtMoneyM(totX)}</b></span>`;
     box.innerHTML = html; return;
   }
   const tot = parseFloat(M.total);
   if (M.iva === 'none') html += '<span class="pill">Total sin revisar</span>';
   else if (!any || !priced) html += '<span class="note">Pon el precio de cada producto para revisar contra el total.</span>';
-  else if (!(tot >= 0) || M.total === '') html += '<span class="note">Falta el total de la factura.</span>';
+  else if (!(tot >= 0) || M.total === '') {
+    const exp = r2(neto * (M.iva === '16' ? 1.16 : 1));
+    html += `<span>IVA${M.iva === '16' ? ' (16%)' : ''} <b>${fmtMoneyM(r2(exp - neto))}</b></span><span>Total <b>${fmtMoneyM(exp)}</b></span><span class="note">Falta el total de la factura.</span>`;
+  }
   else {
     const exp = r2(neto * (M.iva === '16' ? 1.16 : 1)), diff = r2(tot - exp);
-    html += `<span>Total esperado <b>${fmtMoneyM(exp)}</b></span>`;
+    html += `<span>IVA${M.iva === '16' ? ' (16%)' : ''} <b>${fmtMoneyM(r2(exp - neto))}</b></span><span>Total <b>${fmtMoneyM(exp)}</b></span>`;
     html += Math.abs(diff) <= 0.05 ? '<span class="pill ok">Cuadra con el total de la factura</span>' : `<span class="pill warn">No cuadra por ${fmtMoneyM(Math.abs(diff))}. Revisa precios y cantidades; si hay descuento o flete, puedes guardar así.</span>`;
   }
   box.innerHTML = html;
@@ -12340,6 +12668,15 @@ function renderSugeridos() {
   box.innerHTML = `<span class="lbl">${M.tipo === 'entrada' ? 'Le has comprado:' : 'Le has vendido:'}</span>` + items.map(l => `<button class="chip" type="button" data-mv="sug" data-pid="${esc(l.pid)}"><span class="mono">${esc(l.codigo)}</span> ${esc((S.productos.get(l.pid) || {}).nombre || l.descripcion)}</button>`).join('');
   M.sugeridos = new Map(items.map(l => [l.pid, l]));
 }
+// Reparte en lotes. Con cajas, a cada lote le tocan sus cajas completas y sus piezas sueltas.
+function repartirLotes(L) {
+  const z = L.caja ? parseFloat(L.pzsCaja) : 0, pc = L.precioCaja, pz = L.pzsCaja;
+  calcCaja(L); L.caja = false; L.sueltas = '';
+  return fefoSplit(L).map(X => {
+    const q = parseFloat(X.cantidad) || 0;
+    return z && q >= z ? Object.assign(X, {caja: true, pzsCaja: pz, precioCaja: pc}, aCajas(q, z)) : X;
+  });
+}
 function addLineFrom(data) {
   const emptyIdx = M.lineas.findIndex(L => !L.codigo.trim() && !L.cantidad);
   const L = Object.assign(newLine(), data);
@@ -12361,11 +12698,19 @@ function onMovInput(e) {
     L.ubicacion = fmtUbi(o); L.ubiTouched = true; updateRow(i);
     return;
   }
+  if (t.dataset.cj) {
+    const i = +t.closest('tr').dataset.ci; M.lineas[i][t.dataset.cj] = t.value; pintaCaja(i); updateRow(i); recalcTotals();
+    return;
+  }
   if (t.dataset.f) {
     const tr = t.closest('tr'), i = +tr.dataset.i, f = t.dataset.f, L = M.lineas[i];
+    if (f === 'unidad') return; // se atiende en change
+    if (L.caja && (f === 'cantidad' || f === 'precio')) { L[f === 'cantidad' ? 'cajas' : 'precioCaja'] = t.value; pintaCaja(i); updateRow(i); recalcTotals(); return; }
     L[f] = t.value;
+    if (f === 'precio') L.precioAuto = false;
     if (f === 'ubicacion') L.ubiTouched = true;
     if (f === 'codigo' || f === 'lote' || f === 'cantidad' || f === 'caducidad' || f === 'ubicacion') updateRow(i);
+    if (M.tipo === 'salida') pintaSalida();
     if (f === 'cantidad' || f === 'precio') { recalcRow(i); recalcTotals(); }
     return;
   }
@@ -12384,13 +12729,20 @@ function onMovInput(e) {
 function onMovChange(e) {
   const t = e.target;
   if (t.id === 'file' && t.files[0]) { handleFile(t.files[0]); t.value = ''; return; }
+  if (t.dataset.f === 'unidad') { cambiarUnidad(+t.closest('tr').dataset.i, t.value); return; }
   if (t.dataset.f === 'lote' && M.tipo === 'salida') { const i = +t.closest('tr').dataset.i; M.lineas[i].lote = t.value; updateRow(i); }
   if (t.dataset.f === 'codigo') {
     const tr = t.closest('tr'), i = +tr.dataset.i, L = M.lineas[i], p = findProducto(L.codigo);
     updateRow(i);
-    if (p && L.precio === '') { const v = precioEn(p, M.moneda, M.tc); if (v) { L.precio = v; tr.querySelector('[data-f="precio"]').value = v; recalcRow(i); recalcTotals(); } }
+    if (L.caja && p && esCaja(p.unidad)) { lineaSinCaja(L); L.unidad = 'CAJA'; pasarLinea(i); return; }
+    if (L.caja && p && p.unidad) L.unidad = p.unidad;
+    if (M.tipo === 'salida' && L.caja) { if (p && p.pzsCaja > 0) L.pzsCaja = String(p.pzsCaja); else lineaSinCaja(L); }
+    if (L.caja && !L.pzsCaja && p && p.pzsCaja > 0) { L.pzsCaja = String(p.pzsCaja); recalcTotals(); }
+    if (!L.caja && p && L.precio === '') { const v = precioEn(p, M.moneda, M.tc); if (v) { L.precio = v; L.precioAuto = true; tr.querySelector('[data-f="precio"]').value = v; recalcRow(i); recalcTotals(); } }
+    if (M.tipo === 'salida' && L.caja && p && L.precioCaja === '') { const v = precioEn(p, M.moneda, M.tc); if (v) L.precioCaja = String(r2(v * L.pzsCaja)); }
+    pintaCaja(i); updateRow(i); recalcTotals();
   }
-  if (t.dataset.h === 'moneda') { M.moneda = t.value === 'USD' ? 'USD' : 'MXN'; M.lineas.forEach((_, i) => recalcRow(i)); recalcTotals(); }
+  if (t.dataset.h === 'moneda') { M.moneda = t.value === 'USD' ? 'USD' : 'MXN'; M.lineas.forEach((_, i) => { recalcRow(i); if (M.tipo === 'entrada') pintaCaja(i); }); recalcTotals(); }
   if (t.dataset.h === 'iva') { M.iva = t.value; M.ivaTouched = true; recalcTotals(); }
   if (t.dataset.h === 'descTipo') { M.descTipo = t.value; recalcTotals(); }
 }
@@ -12400,7 +12752,7 @@ function onMovKey(e) {
   if (!t.matches('input,select') || t.type === 'file' || t.type === 'checkbox') return;
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) { saveMov(); return; }
-  const all = [...M.el.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([disabled]),select:not([disabled])')].filter(x => x.offsetParent !== null);
+  const all = [...M.el.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([disabled]):not([readonly]),select:not([disabled])')].filter(x => x.offsetParent !== null);
   const i = all.indexOf(t);
   if (i >= 0 && i < all.length - 1) all[i + 1].focus();
   else if (i === all.length - 1 && t.closest('#lines')) { M.lineas.push(newLine()); rebuildLines(); const n = M.el.querySelector(`tr[data-i="${M.lineas.length - 1}"] [data-f="codigo"]`); if (n) n.focus(); }
@@ -12424,13 +12776,14 @@ function onMovClick(e) {
   else if (a === 'del') { if (M.lineas.length === 1) M.lineas[0] = newLine(); else M.lineas.splice(+b.closest('tr').dataset.i, 1); rebuildLines(); }
   else if (a === 'dup') {
     const i = +b.closest('tr').dataset.i, L = M.lineas[i];
-    M.lineas.splice(i + 1, 0, Object.assign(newLine(), {codigo: L.codigo, descripcion: L.descripcion, unidad: L.unidad, precio: L.precio}));
+    M.lineas.splice(i + 1, 0, Object.assign(newLine(), {codigo: L.codigo, descripcion: L.descripcion, unidad: L.unidad, precio: L.precio, descPct: L.descPct, caja: L.caja, pzsCaja: L.pzsCaja, precioCaja: L.precioCaja}));
     rebuildLines(); const f = M.el.querySelector(`tr[data-i="${i + 1}"] [data-f="cantidad"]`); if (f) f.focus();
   }
-  else if (a === 'split') { const i = +b.closest('tr').dataset.i; M.lineas.splice(i, 1, ...fefoSplit(M.lineas[i])); rebuildLines(); }
+  else if (a === 'convertir') pasarLinea(+b.closest('tr').dataset.ci);
+  else if (a === 'split') { const i = +b.closest('tr').dataset.i; M.lineas.splice(i, 1, ...repartirLotes(M.lineas[i])); rebuildLines(); }
   else if (a === 'sug') {
     const l = M.sugeridos && M.sugeridos.get(b.dataset.pid), p = S.productos.get(b.dataset.pid); if (!p) return;
-    addLineFrom({codigo: p.codigo, descripcion: p.nombre, unidad: (l && l.unidad) || p.unidad || '', precio: precioEn(p, M.moneda, M.tc) || (l && l.precio !== '' && l.precio != null ? String(l.precio) : '')});
+    addLineFrom({codigo: p.codigo, descripcion: p.nombre, unidad: normUni(p.unidad || (l && l.unidad)), precioAuto: true, precio: precioEn(p, M.moneda, M.tc) || (l && l.precio !== '' && l.precio != null ? String(l.precio) : '')});
   }
   else if (a === 'zoom') { const z = M.el.querySelector('#pv-scroll').classList.toggle('zoom'); b.textContent = z ? 'Reducir imagen' : 'Ampliar imagen'; }
   else if (a === 'save') saveMov();
@@ -12490,17 +12843,31 @@ async function loadXMLFile(file) {
   setField('#h-nombre', 'nombre', known ? known.nombre : nom);
   setField('#h-total', 'total', isFinite(x.total) ? String(x.total) : '');
   M.xmlSub = isFinite(x.subtotal) ? r2(x.subtotal) : null;
+  if (isIn) { // el descuento es el que trae la factura
+    M.descTipo = 'monto'; M.descValor = x.descuento > 0 ? String(r2(x.descuento)) : '';
+    const dt = M.el.querySelector('[data-h="descTipo"]'), dv = M.el.querySelector('#h-desc'); if (dt) dt.value = 'monto'; if (dv) dv.value = M.descValor;
+  }
   setField('#h-mon', 'moneda', x.moneda);
   if (x.moneda === 'USD' && x.tc > 0) setField('#h-tc', 'tc', String(x.tc));
   loadPref();
   let lineas = x.lineas.map(l => Object.assign(newLine(), l));
-  if (!isIn) lineas = lineas.flatMap(L => { M.lineas = lineas; return fefoSplit(L); });
+  let porCaja = 0;
+  // Los proveedores facturan "2 PIEZA" aunque sean 2 cajas: si el precio se parece más al de la caja que al de la pieza, se marca como caja.
+  for (const L of lineas) {
+    const p = findProducto(L.codigo); L.unidad = normUni(L.unidad);
+    if (L.unidad === 'CAJA' && !(p && esCaja(p.unidad)) && (isIn || (p && p.pzsCaja > 0))) { lineaACaja(L, p, true); porCaja++; continue; }
+    if (!p || !(p.pzsCaja > 0)) continue;
+    const v = parseFloat(L.precio), u = parseFloat(precioEn(p, x.moneda, x.tc)) || (curOf(p) === x.moneda ? costoPieza(p.id) : 0);
+    if (!isIn && !(v > 0 && u > 0)) continue;
+    if (!(v > 0) || !(u > 0) || Math.abs(Math.log(v / (u * p.pzsCaja))) < Math.abs(Math.log(v / u))) { lineaACaja(L, p, true); porCaja++; }
+  }
+  if (!isIn) lineas = lineas.flatMap(L => { M.lineas = lineas; return repartirLotes(L); });
   M.lineas = lineas;
   rebuildLines(); renderSugeridos();
   const nuevos = x.lineas.filter(l => !findProducto(l.codigo)).length;
   const warn = checkDoc(x.uuid, x.re, x.rr);
   M.el.querySelector('#xmlsum').innerHTML = `<div class="xmlsum"><b>${esc(x.folio || 'Factura')} · ${fmtDate(x.fecha)}</b><span>${esc(nom)}</span><span>${x.lineas.length} productos${nuevos ? ` · ${nuevos} nuevos se agregan al catálogo` : ''}</span><span>Total ${fmtCur(x.total, x.moneda)}${x.moneda === 'USD' && x.tc > 0 ? ` · TC ${fmtCur(x.tc, 'MXN')}` : ''}</span>${x.descuento ? `<span>Incluye descuento de ${fmtCur(x.descuento, x.moneda)}</span>` : ''}</div>`;
-  setStatus(warn ? warn[0] : (isIn ? 'Listo. Escribe lote y caducidad de cada producto y guarda.' : 'Listo. Revisa los lotes propuestos (primero el que caduca antes) y guarda.'), warn ? warn[1] : 'ok');
+  setStatus(warn ? warn[0] : (isIn ? 'Listo. Escribe lote y caducidad de cada producto y guarda.' + (porCaja ? ` Revisa ${plural(porCaja, 'renglón que se puso', 'renglones que se pusieron')} en Caja.` : '') : 'Listo. Revisa los lotes propuestos (primero el que caduca antes) y guarda.' + (porCaja ? ' Hay renglones que salen por caja: confirma las piezas.' : '')), warn ? warn[1] : 'ok');
   const first = M.el.querySelector(isIn ? '[data-f="lote"]' : '[data-f="cantidad"]'); if (first) first.focus();
 }
 
@@ -12530,8 +12897,14 @@ function buildDoc() {
   for (const L of used) {
     const k = 'Renglón ' + (M.lineas.indexOf(L) + 1) + ': ', c = parseFloat(L.cantidad);
     if (!L.codigo.trim()) return {error: k + 'falta el código.'};
+    const cj = L.caja && (isIn || !(parseFloat(L.sueltas) > 0) || parseFloat(L.cajas) > 0); // solo piezas sueltas: se guarda como venta por pieza
+    if (cj && !(parseFloat(L.cajas) > 0)) return {error: k + (isIn ? 'escribe cuántas cajas entraron.' : 'escribe cuántas cajas salen.')};
+    if (cj && !(parseFloat(L.pzsCaja) > 0 && Number.isInteger(parseFloat(L.pzsCaja)))) return {error: k + 'escribe cuántas piezas trae cada caja (número entero).'};
+    if (!isIn && L.caja && !Number.isInteger(parseFloat(L.cajas) || 0)) return {error: k + 'pon cajas completas en Cant. y el resto en "Piezas sueltas".'};
+    if (!isIn && L.caja && !((parseFloat(L.sueltas) || 0) >= 0 && Number.isInteger(parseFloat(L.sueltas) || 0))) return {error: k + 'las piezas sueltas deben ser un número entero.'};
     if (!(c > 0)) return {error: k + 'la cantidad debe ser mayor a cero.'};
     let p = findProducto(L.codigo);
+    if (cj && p && esCaja(p.unidad)) return {error: k + 'este producto todavía se cuenta por caja. Presiona "Pasar a piezas" en el renglón.'};
     const ubi = isIn ? normUbi(L.ubicacion) : '';
     if (isIn && String(L.ubicacion || '').trim() && !ubi) return {error: k + 'la ubicación debe ser como B01-C02-A03-RP1, B01-C02-PT01, B01-C02-RF01 o B01-C02-RESCAD-01.'};
     if (!isIn) {
@@ -12546,10 +12919,12 @@ function buildDoc() {
         newProds.set(pid, p);
       }
       if (ubi) p.ubicacion = ubi;
-    } else if (ubi && ubi !== (p.ubicacion || '')) ubiCambios.set(p.id, ubi);
-    lineas.push({pid: p.id, codigo: p.codigo, descripcion: (L.descripcion || p.nombre).trim(), unidad: (L.unidad || p.unidad || '').trim().toUpperCase(), cantidad: c,
+    } else if (ubi && ubi !== (p.ubicacion || '')) ubiCambios.set(p.id, Object.assign(ubiCambios.get(p.id) || {}, {ubicacion: ubi}));
+    const z = cj ? parseFloat(L.pzsCaja) : 0;
+    if (z && isIn) { if (newProds.has(p.id)) p.pzsCaja = z; else if (p.pzsCaja !== z) ubiCambios.set(p.id, Object.assign(ubiCambios.get(p.id) || {}, {pzsCaja: z})); }
+    lineas.push(Object.assign({pid: p.id, codigo: p.codigo, descripcion: (L.descripcion || p.nombre).trim(), unidad: (L.unidad || p.unidad || '').trim().toUpperCase(), cantidad: c,
       lote: isIn ? normLote(L.lote) : L.lote, caducidad: isIn ? (L.caducidad || '') : '', precio: L.precio === '' ? '' : parseFloat(L.precio),
-      ubicacion: isIn ? (ubi || p.ubicacion || '') : (p.ubicacion || '')});
+      ubicacion: isIn ? (ubi || p.ubicacion || '') : (p.ubicacion || '')}, cj ? {cajas: parseFloat(L.cajas), ...(parseFloat(L.sueltas) > 0 ? {sueltas: parseFloat(L.sueltas)} : {}), pzsCaja: z, precioCaja: L.precioCaja === '' ? '' : parseFloat(L.precioCaja)} : {}, isIn && modo === 'xml' && descMonto() > 0 && L.descPct !== '' ? {descPct: Number(L.descPct)} : {}));
   }
   const tipoT = isIn ? 'proveedor' : 'cliente', nombre = (modo === 'ajuste' && !isIn) ? '' : M.nombre.trim(), rfc = conFactura ? (M.rfc || '').trim().toUpperCase() : '';
   const tid = (nombre || rfc) ? (conFactura && rfc ? terceroId(tipoT, rfc) : currentTerceroId() || terceroId(tipoT, nombre)) : '';
@@ -12598,10 +12973,10 @@ async function saveMov() {
   }
   const btn = M.el.querySelector('[data-mv="save"]'); btn.disabled = true; showMsg('');
   try {
-    for (const p of r.newProds.values()) await DB.collection('productos').doc(p.id).set({codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, alias: [], minimo: 0, moneda: p.moneda, ubicacion: p.ubicacion || '', creadoEn: p.creadoEn});
-    for (const [pid, ubicacion] of r.ubiCambios) {
+    for (const p of r.newProds.values()) await DB.collection('productos').doc(p.id).set({codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, alias: [], minimo: 0, moneda: p.moneda, ubicacion: p.ubicacion || '', creadoEn: p.creadoEn, ...(p.pzsCaja ? {pzsCaja: p.pzsCaja} : {})});
+    for (const [pid, cambios] of r.ubiCambios) {
       const prev = S.productos.get(pid); if (!prev) continue;
-      const copy = Object.assign({}, prev, {ubicacion}); delete copy.id;
+      const copy = Object.assign({}, prev, cambios); delete copy.id;
       await DB.collection('productos').doc(pid).set(JSON.parse(JSON.stringify(copy)));
     }
     if (r.tid) {
@@ -12631,6 +13006,9 @@ document.addEventListener('keydown', e => {
   const d = document.querySelector('details.more[open]');
   if (d) { d.open = false; const sm = d.querySelector('summary'); if (sm) sm.focus(); }
 });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act][tabindex]')) { e.preventDefault(); e.target.click(); }
+});
 document.addEventListener('click', e => {
   document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.more-menu .btn')) d.open = false; });
   const tab = e.target.closest('[data-tab]'); if (tab) return go(tab.dataset.tab);
@@ -12651,6 +13029,7 @@ document.addEventListener('click', e => {
     else if (a === 'edit-terc') openTerc(t.dataset.id);
     else if (a === 'ver-terc') openTercProds(t.dataset.id);
     else if (a === 'tc') openTC();
+    else if (a === 'lista-stock') openListaStock(t.dataset.lista);
     else if (a === 'copy-stock') copyText(stockTSV(), 'Existencias copiadas. Pégalas en Excel.');
     else if (a === 'scan-q') scanCode('Buscar producto').then(code => {
       if (!code) return;

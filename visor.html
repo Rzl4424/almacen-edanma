@@ -60,16 +60,10 @@
   .hz-ic{display:flex;flex-direction:column;gap:3px;width:16px}
   .hz-ic span{height:4px;border-radius:2px;background:currentColor}
   .cards-body{flex:1;overflow:auto;padding:16px;display:grid;gap:14px}
-  .cards-body.grid{grid-template-columns:repeat(2,1fr)}.cards-body.horiz{grid-template-columns:1fr}
+  .cards-body{align-content:start}.cards-body.grid{grid-template-columns:repeat(2,1fr)}.cards-body.horiz{grid-template-columns:1fr}
   .card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;transition:.15s}
   .card:hover{border-color:var(--accent2)}
   .cards-body.grid .card{flex-direction:column}
-  .card .thumb{background:var(--panel2);border:1px dashed #3a4656;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
-  .cards-body.grid .card .thumb{width:100%;aspect-ratio:16/9}
-  .cards-body.horiz .card .thumb{width:84px;height:84px}
-  .card .thumb::before,.card .thumb::after{content:"";position:absolute;width:140%;height:1px;background:#3a4656;top:50%;left:-20%}
-  .card .thumb::before{transform:rotate(26deg)}.card .thumb::after{transform:rotate(-26deg)}
-  .card .thumb .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,var(--accent2),transparent);opacity:.5}
   .card .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
   .card .row1{display:flex;align-items:center;gap:8px}
   .card .nm{font-weight:700;font-size:14px;line-height:1.2;overflow:hidden}
@@ -1269,8 +1263,7 @@ function renderCards(items){const body=document.getElementById('cardsBody');
   body.className='cards-body '+(cardLayout==='grid'?'grid':'horiz');body.innerHTML='';
   if(!items.length){body.innerHTML='<div class="empty">Sin existencias en esta ubicación</div>';return}
   items.forEach(p=>{const low=p.cant<=3,out=p.cant===0;const el=document.createElement('div');el.className='card'+(out?' out':'');
-    el.innerHTML=`<div class="thumb"><div class="fill" style="height:${20+Math.min(80,p.cant*6)}%"></div><span style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#8aa">repr.</span></div>
-      <div class="meta"><div class="row1"><span class="logo4"><span></span><span></span><span></span><span></span></span><span class="nm">${p.nombre}</span></div>
+    el.innerHTML=`<div class="meta"><div class="row1"><span class="logo4"><span></span><span></span><span></span><span></span></span><span class="nm">${p.nombre}</span></div>
       <div class="ds">${p.desc}</div><div class="chips"><span class="chip ${low?'hot':'ok'}">${out?'Agotado':p.cant+' en existencia'}</span></div></div>`;
     body.appendChild(el)})}
 function closeCards(){document.getElementById('cards').classList.remove('show')}
