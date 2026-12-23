@@ -122,10 +122,60 @@ tr.tot-desc td{border-top:2px solid var(--line);font-weight:700}
 .pconv{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:14px}
 td.num:has(>.caja-pill){white-space:nowrap}
 .caja-pill{margin-right:4px;background:var(--accent-soft);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pags{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px;font-size:14px;color:var(--muted)}
+.pags .nums{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pags .btn{min-width:36px;justify-content:center}
+.pags .btn[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pags label{display:inline-flex;align-items:center;gap:8px}
+.pags select{width:auto;padding:5px 8px}
+/* pestaña deslizante */
+.nav,.seg.desl{position:relative}
+.nav button{position:relative;z-index:1;border-bottom:0;padding:18px 10px;transition:color .2s}
+.nav button[aria-current="page"]{color:var(--accent-ink)}
+.desl-ind{position:absolute;pointer-events:none}
+.nav .desl-ind{top:calc(50% - 18px);height:36px;background:var(--accent);border-radius:99px}
+.seg.desl{background:var(--surface);border-radius:99px}
+.seg.desl button{position:relative;z-index:1;background:none;transition:color .2s}
+.seg.desl button[aria-pressed="true"]{background:none}
+.seg.desl .desl-ind{top:0;bottom:0;background:var(--accent);border-radius:99px}
+/* interruptor elástico */
+.chk.sw{cursor:pointer;gap:9px}
+.chk.sw input{appearance:none;-webkit-appearance:none;flex:none;width:38px;height:22px;margin:0;padding:0;border:1px solid var(--muted);border-radius:99px;background:var(--surface-2);position:relative;cursor:pointer;transition:background .2s,border-color .2s}
+.chk.sw input::before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:99px;background:var(--muted);transition:left .3s cubic-bezier(.3,1.5,.5,1),width .16s,background .2s}
+.chk.sw input:checked{background:var(--ok);border-color:var(--ok)}
+.chk.sw input:checked::before{left:18px;background:var(--surface)}
+.chk.sw input:active::before{width:22px}
+.chk.sw input:checked:active::before{left:12px}
+/* mantener para confirmar */
+.btn.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .12s}
+.btn.hold.on{transform:scale(.97)}
+.btn.hold .fill{position:absolute;inset:0;background:var(--bad);opacity:.3;transform:scaleX(0);transform-origin:left;pointer-events:none}
+.btn.hold .txt{position:relative}
+.hold-ayuda{flex:1 1 100%;margin:0;text-align:right;font-size:13px;color:var(--muted)}
+.hold-ayuda.ojo{color:var(--bad);font-weight:600}
+/* botón a progreso */
+.btn.primary.guardando,.btn.primary.guardado{position:relative;overflow:hidden;opacity:1;filter:none;cursor:default;transition:background .2s,color .2s,border-color .2s}
+.btn.primary.guardando{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+.btn.guardando::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:40%;border-radius:4px;background:var(--accent);animation:va-y-viene 1s ease-in-out infinite alternate}
+@keyframes va-y-viene{from{transform:translateX(-30%)}to{transform:translateX(180%)}}
+.btn.primary.guardado{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:700}
+/* esqueleto que se revela */
+.panel{position:relative}
+.esq i{display:block;height:12px;border-radius:6px;background:var(--surface-2)}
+.esq-fila{display:grid;grid-template-columns:1.1fr 3fr 1fr .8fr;gap:24px;padding:17px 14px;border-bottom:1px solid var(--line)}
+.stat.esq i{width:46px;height:24px;margin-bottom:9px}.stat.esq i+i{width:70%;height:11px;margin:0}
+.esq{position:relative;overflow:hidden}
+.esq::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,var(--line) 50%,transparent 65%);opacity:.55;transform:translateX(-100%);animation:esq-brillo 1.3s linear infinite}
+@keyframes esq-brillo{to{transform:translateX(100%)}}
+.esq-capa{position:absolute;overflow:hidden;pointer-events:none;background:var(--surface);z-index:2}
+@media (prefers-reduced-motion: reduce){.esq::after,.btn.guardando::after{animation:none}}
 button.stat{display:flex;flex-direction:column;justify-content:flex-start;font:inherit;color:inherit;border:0;border-radius:0;text-align:left;cursor:pointer;position:relative}
 button.stat:hover{background:var(--bg)}
 button.stat:focus-visible{outline-offset:-3px}
 button.stat::after{content:"Ver lista ›";position:absolute;top:14px;right:14px;font-size:12px;color:var(--muted)}
+.overlay.nace{animation:velo .22s ease-out}
+.overlay.sale{background:transparent;overflow:hidden;transition:background .2s}
+@keyframes velo{from{background:transparent}}
 .modal.lista{width:min(980px,100%)}
 .modal.lista .tablewrap{max-height:min(58vh,560px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 .modal.lista thead th{position:sticky;top:0;z-index:1}
@@ -298,7 +348,7 @@ tr.open .chev{transform:rotate(90deg)}
   #backup-btn,#nube-btn{order:2}
   .fx{order:4;width:100%;justify-content:space-between;margin-left:0;padding-right:0;margin-right:0;border-right:0}
   .nav{order:5;flex:1 1 100%;margin:0 -10px;padding:0 4px}
-  .nav button{padding:12px 10px 10px}
+  .nav button{padding:12px}
   .wrap{padding:8px}
   .panel-head,.toolbar{padding:10px}
   .toolbar input[type="search"]{flex:1 1 100%;max-width:none}
@@ -10519,8 +10569,8 @@ const S = {
   tab: 'existencias', mode: 'init',
   productos: new Map(), terceros: new Map(), facturas: new Map(),
   config: {nombre: '', rfc: ''}, recol: {},
-  loaded: {}, inv: {lots: new Map(), byProd: new Map()},
-  ui: {cadSel: new Set(), q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN'}
+  loaded: {}, visto: {}, inv: {lots: new Map(), byProd: new Map()},
+  ui: {pag: {stock: 1, prod: 1}, porPag: [10, 20, 50, 100].includes(Number(lsGet('almacen:porPag'))) ? Number(lsGet('almacen:porPag')) : 20, cadSel: new Set(), q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN'}
 };
 let DB = null, loadTimer = null;
 
@@ -10548,8 +10598,9 @@ function precioEn(p, cur, tc) {
 }
 function renderFx() {
   const tc = tcHoy();
-  $('#fx').innerHTML = `<div class="seg" role="group" aria-label="Ver importes en"><button type="button" data-ver="MXN" aria-pressed="${S.ui.ver === 'MXN'}">MXN</button><button type="button" data-ver="USD" aria-pressed="${S.ui.ver === 'USD'}">USD</button></div>
+  $('#fx').innerHTML = `<div class="seg desl" role="group" aria-label="Ver importes en"><button type="button" data-ver="MXN" aria-pressed="${S.ui.ver === 'MXN'}">MXN</button><button type="button" data-ver="USD" aria-pressed="${S.ui.ver === 'USD'}">USD</button></div>
     <button class="btn sm" type="button" data-act="tc" title="Tipo de cambio: pesos por 1 dólar">${tc ? 'TC ' + fmtCur(tc, 'MXN') : 'Poner tipo de cambio'}</button>`;
+  deslizar($('#fx .seg'), 'fx');
 }
 function setVer(v) {
   if (v === 'USD' && !tcHoy()) { openTC(() => setVer('USD')); return; }
@@ -10973,16 +11024,24 @@ function openModal(html, opts = {}) {
   if (first) setTimeout(() => first.focus(), 0);
   return ov.firstElementChild;
 }
-function closeModal() { const ov = modals.pop(); if (ov) ov.remove(); }
+function closeModal() {
+  const ov = modals.pop(); if (!ov) return;
+  if (!ov._origen) { ov.remove(); return; }
+  ov.inert = true; ov.style.pointerEvents = 'none'; ov.classList.add('sale');
+  nacer(ov.firstElementChild, ov._origen(), false, () => ov.remove());
+}
+/* La ventana nace de lo que se tocó y al cerrar regresa ahí. origen() lo busca de nuevo porque pudo volver a dibujarse. */
+function modalDesde(m, origen) { const ov = m.parentNode; ov._origen = origen; ov.classList.add('nace'); nacer(m, origen(), true); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modals.length && !modals[modals.length - 1]._sticky) closeModal(); });
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
   $('#toast-root').appendChild(t); setTimeout(() => t.remove(), 3800);
 }
-function askConfirm(title, text, okLabel, danger, aviso) {
+function askConfirm(title, text, okLabel, danger, aviso, hold) {
   return new Promise(res => {
     const m = openModal(`<div class="modal-head"><h2>${esc(title)}</h2></div><div class="modal-body"><p style="margin:0">${esc(text)}</p>${aviso ? `<div class="msg warn" role="alert">${esc(aviso)}</div>` : ''}</div>
-      <div class="modal-foot"><button class="btn" type="button" data-c="0">Cancelar</button><button class="btn ${danger ? 'danger' : 'primary'}" type="button" data-c="1">${esc(okLabel)}</button></div>`, {sticky: true});
+      <div class="modal-foot"><button class="btn" type="button" data-c="0">Cancelar</button>${hold ? `<button class="btn danger hold" type="button" data-hold><span class="fill"></span><span class="txt">${esc(okLabel)}</span></button><p class="hold-ayuda" role="status">Mantén presionado el botón 1 segundo.</p>` : `<button class="btn ${danger ? 'danger' : 'primary'}" type="button" data-c="1">${esc(okLabel)}</button>`}</div>`, {sticky: true});
+    if (hold) mantener(m.querySelector('[data-hold]'), () => { closeModal(); res(true); });
     m.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; closeModal(); res(b.dataset.c === '1'); });
   });
 }
@@ -11001,10 +11060,101 @@ const TABS = [['existencias', 'Existencias'], ['entradas', 'Entradas'], ['salida
 function renderNav() {
   const nCad = caducosPendientes().length;
   $('#nav').innerHTML = TABS.map(([id, t]) => `<button type="button" data-tab="${id}" ${S.tab === id ? 'aria-current="page"' : ''}>${t}${id === 'caducos' && nCad ? ` <span class="pill bad nav-n" aria-label="${nCad} lotes">${nCad}</span>` : ''}</button>`).join('');
+  deslizar($('#nav'), 'nav');
 }
 function renderBrand() { $('#brand-name').textContent = S.config.nombre || 'Configura tu empresa'; }
 function go(tab) { S.tab = tab; renderNav(); renderShell(); refresh(); try { history.replaceState(null, '', '#' + tab); } catch (e) {} }
-const spin = '<div class="empty">Cargando…</div>';
+const spin = '<div class="esq" role="status" aria-label="Cargando">' + '<div class="esq-fila"><i></i><i></i><i></i><i></i></div>'.repeat(8) + '</div>';
+const spinStats = '<div class="stat esq" aria-hidden="true"><i></i><i></i></div>'.repeat(4);
+const sinMov = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Pestaña deslizante: primero avanza el borde de adelante y luego lo alcanza el de atrás. Se acuerda de dónde estaba aunque se vuelva a dibujar. */
+const POS = {};
+function deslizar(cont, key) {
+  const act = cont && cont.querySelector('[aria-current="page"],[aria-pressed="true"]'); if (!act) return;
+  let i = cont.querySelector('.desl-ind');
+  if (!i) { i = document.createElement('i'); i.className = 'desl-ind'; i.setAttribute('aria-hidden', 'true'); cont.append(i); }
+  if (act.offsetLeft < cont.scrollLeft || act.offsetLeft + act.offsetWidth > cont.scrollLeft + cont.clientWidth) cont.scrollLeft = act.offsetLeft - (cont.clientWidth - act.offsetWidth) / 2; // que la burbuja no quede cortada
+  const n = {l: act.offsetLeft, w: act.offsetWidth}, DUR = 360, ahora = performance.now(); let p = POS[key];
+  i.style.left = n.l + 'px'; i.style.width = n.w + 'px';
+  if (!p) { POS[key] = {a: n, n, t: -1e4}; return; }
+  if (p.n.l !== n.l || p.n.w !== n.w) p = POS[key] = {a: p.n, n, t: ahora};
+  const va = ahora - p.t; if (va >= DUR || !p.a.w || !n.w || sinMov()) return;
+  const l = Math.min(p.a.l, n.l), r = Math.max(p.a.l + p.a.w, n.l + n.w);
+  i.animate([{left: p.a.l + 'px', width: p.a.w + 'px', transform: 'none'}, {left: l + 'px', width: (r - l) + 'px', transform: 'scaleY(.8)', offset: .4}, {left: n.l + 'px', width: n.w + 'px', transform: 'scale(1.05,1.08)', offset: .8}, {left: n.l + 'px', width: n.w + 'px', transform: 'none'}], {duration: DUR, easing: 'cubic-bezier(.3,0,.3,1)'}).currentTime = va;
+}
+function recolocar() { for (const [s, k] of [['#nav', 'nav'], ['#fx .seg', 'fx'], ['.seg.desl[data-k="tt"]', 'tt']]) { delete POS[k]; deslizar(document.querySelector(s), k); } }
+addEventListener('resize', recolocar);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(recolocar);
+/* Nace del botón y regresa a él. Cada vez se crea una animación nueva: reutilizar la misma en reversa hacía que a veces el navegador no la pintara.
+   Si se interrumpe a medio camino, la nueva sale de donde se quedó. agil: al cerrar también arranca rápido, igual que al abrir. */
+function nacer(el, boton, abrir, fin, agil) {
+  const previa = el._nace; let ahora = null; el._abre = abrir;
+  if (previa) { const c = getComputedStyle(el); ahora = {transform: c.transform, opacity: c.opacity}; previa.onfinish = null; previa.cancel(); el._nace = null; }
+  if (sinMov()) { if (fin) fin(); return; }
+  const b = boton && boton.isConnected ? boton.getBoundingClientRect() : null, m = el.getBoundingClientRect(), o = {transformOrigin: '0 0'};
+  const chico = Object.assign({transform: b && b.width && m.width ? `translate(${b.left - m.left}px,${b.top - m.top}px) scale(${b.width / m.width},${b.height / m.height})` : 'scale(.9)', opacity: 0}, o);
+  const lleno = Object.assign({transform: 'none', opacity: 1}, o), de = ahora ? Object.assign(ahora, o) : abrir ? chico : lleno;
+  const a = el._nace = el.animate(abrir ? [de, {opacity: 1, offset: .4}, lleno] : [de, {opacity: de.opacity, offset: .6}, chico],
+    {duration: abrir ? 260 : agil ? 190 : 215, easing: abrir || agil ? 'cubic-bezier(.2,.8,.25,1)' : 'cubic-bezier(.75,0,.8,.2)', fill: 'both'});
+  a.onfinish = () => { el._nace = null; if (fin) fin(); a.cancel(); };
+}
+function menuMas(d, abrir) {
+  const m = d.querySelector('.more-menu'), sm = d.querySelector('summary');
+  if (abrir) { d._cierra = false; d.open = true; nacer(m, sm, true, null, true); }
+  else if (d.open && !d._cierra) { d._cierra = true; nacer(m, sm, false, () => { d._cierra = false; d.open = false; }, true); }
+}
+/* Esqueleto que se revela: solo la primera vez que llegan los datos al abrir la app. */
+let revelado = false;
+const datosListos = () => ['productos', 'terceros', 'facturas', 'config'].every(k => S.visto[k]);
+function revelar(pinta) {
+  const els = [...document.querySelectorAll('#stats, #stock-body, #mov-body, #cad-body, #prod-body, #terc-body')].filter(e => e.querySelector('.esq'));
+  revelado = true;
+  const capas = els.map(e => { const c = e.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('tabindex'); c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); return c; });
+  pinta();
+  if (sinMov()) return;
+  els.forEach((e, k) => {
+    const c = capas[k], pa = e.offsetParent || document.body, o = {duration: 600, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both'};
+    c.classList.add('esq-capa');
+    const a = e.getBoundingClientRect(), b = pa.getBoundingClientRect(); // la capa vive junto al original, sin mover nada
+    Object.assign(c.style, {left: a.left - b.left + pa.scrollLeft - pa.clientLeft + 'px', top: a.top - b.top + pa.scrollTop - pa.clientTop + 'px', width: a.width + 'px', height: a.height + 'px'});
+    e.after(c);
+    const an = e.animate([{clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0 0 0)'}], o);
+    c.animate([{clipPath: 'inset(0 0 0 0)'}, {clipPath: 'inset(0 0 0 100%)'}], o);
+    const fin = () => { c.remove(); an.cancel(); }; an.onfinish = fin; setTimeout(fin, 1000);
+  });
+}
+/* Mantener para confirmar: 1 segundo con mouse, dedo o tecla. Si se suelta antes, se vacía. */
+function mantener(b, listo) {
+  const fill = b.querySelector('.fill'), ayuda = b.closest('.modal').querySelector('.hold-ayuda'); let an = null, hecho = false, tecla = false;
+  const avance = () => new DOMMatrix(getComputedStyle(fill).transform).a;
+  const empieza = () => {
+    if (hecho || b.classList.contains('on')) return; const x = avance(); if (an) an.cancel(); b.classList.add('on');
+    an = fill.animate([{transform: `scaleX(${x})`}, {transform: 'scaleX(1)'}], {duration: 1000 * (1 - x), fill: 'forwards'});
+    an.onfinish = () => { if (hecho) return; hecho = true; listo(); };
+  };
+  const suelta = () => {
+    if (hecho || !b.classList.contains('on')) return; const x = avance(); an.onfinish = null; an.cancel(); b.classList.remove('on');
+    an = fill.animate([{transform: `scaleX(${x})`}, {transform: 'scaleX(0)'}], {duration: 220, easing: 'ease-out'});
+    if (ayuda) { ayuda.textContent = 'Soltaste antes. Mantén presionado el botón 1 segundo.'; ayuda.classList.add('ojo'); }
+  };
+  b.addEventListener('pointerdown', e => { if (e.button) return; try { b.setPointerCapture(e.pointerId); } catch (err) {} empieza(); });
+  b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(), m = 12; if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) suelta(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(ev, suelta);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  const esTecla = e => e.key === 'Enter' || e.key === ' ';
+  b.addEventListener('keydown', e => { if (!esTecla(e)) return; e.preventDefault(); tecla = true; if (!e.repeat) empieza(); });
+  b.addEventListener('keyup', e => { if (!esTecla(e)) return; e.preventDefault(); suelta(); setTimeout(() => { tecla = false; }, 0); });
+  // Un lector de pantalla no puede mantener presionado: su activación llega como clic sin puntero ni tecla.
+  b.addEventListener('click', e => { if (e.detail === 0 && !tecla && !hecho) { hecho = true; listo(); } });
+}
+/* Botón a progreso: Guardando… → Guardado. Sin porcentaje, porque no se sabe cuánto falta. */
+function btnProgreso(b) {
+  const html = b.innerHTML; b.style.minWidth = b.offsetWidth + 'px'; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.classList.add('guardando'); b.textContent = 'Guardando…';
+  return {
+    listo() { b.classList.replace('guardando', 'guardado'); b.removeAttribute('aria-busy'); b.textContent = 'Guardado ✓'; return new Promise(r => setTimeout(r, 420)); },
+    error() { b.classList.remove('guardando'); b.removeAttribute('aria-busy'); b.innerHTML = html; b.disabled = false; b.style.minWidth = ''; }
+  };
+}
 
 /* ============================ tablas como tarjetas en teléfono ============================ */
 // Pone a cada celda el nombre de su columna (data-l); el CSS lo muestra como etiqueta en pantallas chicas.
@@ -11025,7 +11175,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.21-2015';
+const APP_VERSION = '2026.12.22-1849';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11092,11 +11242,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function renderShell() {
   const v = $('#view'), t = S.tab;
   if (t === 'existencias') {
-    v.innerHTML = `<section class="panel"><div id="stats" class="stats" role="region" aria-label="Resumen de existencias" tabindex="0"></div>
+    v.innerHTML = `<section class="panel"><div id="stats" class="stats" role="region" aria-label="Resumen de existencias" tabindex="0">${spinStats}</div>
       <div class="toolbar">
         <input id="q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar" value="${esc(S.ui.q)}">
         <button class="btn scan-q" type="button" data-act="scan-q" title="Buscar escaneando el código">${SCAN_ICON} Escanear</button>
-        <label class="chk"><input type="checkbox" id="agot" ${S.ui.agotados ? 'checked' : ''}> Incluir agotados</label>
+        <label class="chk sw"><input type="checkbox" role="switch" id="agot" ${S.ui.agotados ? 'checked' : ''}> Incluir agotados</label>
         <span class="spacer"></span>
         <details class="more" id="more-stock"><summary class="btn">Más acciones</summary>
           <div class="more-menu" role="group" aria-label="Más acciones">
@@ -11124,11 +11274,17 @@ function renderShell() {
       <div class="toolbar"><input id="pq" type="search" placeholder="Buscar por código, nombre o código alterno" aria-label="Buscar" value="${esc(S.ui.pq)}"></div><div id="prod-body">${spin}</div></section>`;
   } else {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Proveedores y clientes</h2>
-      <div class="seg" role="group" aria-label="Ver"><button type="button" data-tt="proveedor" aria-pressed="${S.ui.tt === 'proveedor'}">Proveedores</button><button type="button" data-tt="cliente" aria-pressed="${S.ui.tt === 'cliente'}">Clientes</button></div></div>
+      <div class="seg desl" data-k="tt" role="group" aria-label="Ver"><button type="button" data-tt="proveedor" aria-pressed="${S.ui.tt === 'proveedor'}">Proveedores</button><button type="button" data-tt="cliente" aria-pressed="${S.ui.tt === 'cliente'}">Clientes</button></div></div>
       <div id="terc-body">${spin}</div></section>`;
+    deslizar(v.querySelector('.seg.desl'), 'tt');
   }
 }
 function refresh() {
+  if (!datosListos()) return; // mientras llegan los datos se queda el esqueleto
+  if (!revelado) return revelar(pintar);
+  pintar();
+}
+function pintar() {
   const t = S.tab;
   if (t === 'existencias') refreshStock();
   else if (t === 'entradas') refreshMov('entrada');
@@ -11221,6 +11377,24 @@ document.addEventListener('click', e => {
 });
 
 /* ============================ existencias ============================ */
+/* ---------- páginas de Existencias y Productos ---------- */
+function paginar(k, items) {
+  const n = S.ui.porPag, total = items.length, pags = Math.max(1, Math.ceil(total / n));
+  const pag = S.ui.pag[k] = Math.min(Math.max(1, S.ui.pag[k]), pags), ini = (pag - 1) * n;
+  if (total <= 10) return {items: items.slice(ini, ini + n), nav: ''};
+  const ver = [...new Set([1, pag - 1, pag, pag + 1, pags])].filter(x => x >= 1 && x <= pags);
+  const nums = ver.map((x, i) => `${i && x - ver[i - 1] > 1 ? '<span aria-hidden="true">…</span>' : ''}<button class="btn sm" type="button" data-act="pagina" data-k="${k}" data-pag="${x}" aria-label="Página ${x}" ${x === pag ? 'aria-current="page"' : ''}>${x}</button>`).join('');
+  const lado = (x, txt, off) => `<button class="btn sm" type="button" data-act="pagina" data-k="${k}" data-pag="${x}" ${off ? 'disabled' : ''}>${txt}</button>`;
+  return {items: items.slice(ini, ini + n), nav: `<nav class="pags" aria-label="Páginas"><span>${fmtNum(ini + 1)} a ${fmtNum(Math.min(ini + n, total))} de ${fmtNum(total)} productos</span>
+    ${pags > 1 ? `<span class="nums">${lado(pag - 1, '‹ Anterior', pag === 1)}${nums}${lado(pag + 1, 'Siguiente ›', pag === pags)}</span>` : ''}
+    <label>Por página <select data-porpag aria-label="Productos por página">${[10, 20, 50, 100].map(x => `<option ${x === n ? 'selected' : ''}>${x}</option>`).join('')}</select></label></nav>`};
+}
+function irPagina(k, n) {
+  S.ui.pag[k] = n; (k === 'stock' ? refreshStock : refreshProd)();
+  const body = $(k === 'stock' ? '#stock-body' : '#prod-body'), tb = body && body.previousElementSibling;
+  const act = body && body.querySelector('.pags [aria-current="page"]'); if (act) act.focus({preventScroll: true});
+  if (tb) scrollTo({top: Math.max(0, tb.getBoundingClientRect().top + scrollY - (($('.top') || {}).offsetHeight || 0) - 10)});
+}
 const LISTAS = {
   productos: {titulo: 'Productos con existencia', tono: '', vacio: 'No hay productos con existencia.'},
   lotes: {titulo: 'Lotes activos', tono: '', vacio: 'No hay lotes con existencia.'},
@@ -11275,6 +11449,7 @@ function openListaStock(k) {
   pinta('');
   m.addEventListener('input', e => { if (e.target.matches('.lista-q')) pinta(e.target.value.trim().toLowerCase()); });
   m.addEventListener('click', e => { if (e.target.closest('[data-ls="x"]')) closeModal(); });
+  modalDesde(m, () => document.querySelector(`#stats [data-lista="${k}"]`));
 }
 function refreshStock() {
   const body = $('#stock-body'); if (!body) return;
@@ -11287,7 +11462,7 @@ function refreshStock() {
       <div class="steps"><button class="btn primary" type="button" data-act="new-inicial">Capturar existencias actuales</button><button class="btn" type="button" data-act="new-entrada">Registrar entrada con factura</button></div></div>`;
     return;
   }
-  const rows = [];
+  const rows = [], lista = [];
   for (const p of sortedProducts()) {
     const info = S.inv.byProd.get(p.id) || {total: 0, lots: []};
     const shown = info.lots.filter(l => S.ui.agotados ? true : l.qty !== 0);
@@ -11296,6 +11471,10 @@ function refreshStock() {
       const hay = [p.codigo, p.nombre, p.ubicacion, ...(p.alias || []), ...info.lots.map(l => l.lote)].join(' ').toLowerCase();
       if (!hay.includes(q)) continue;
     }
+    lista.push({p, info, shown});
+  }
+  const pg = paginar('stock', lista);
+  for (const {p, info, shown} of pg.items) {
     const act = info.lots.filter(l => l.qty > 0);
     const next = act.map(l => l.caducidad).filter(Boolean).sort()[0] || '';
     const open = S.ui.open.has(p.id);
@@ -11308,7 +11487,7 @@ function refreshStock() {
     }
   }
   body.innerHTML = rows.length
-    ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th class="num">Existencia</th><th class="num">Lotes</th><th>Próxima caducidad</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th class="num">Existencia</th><th class="num">Lotes</th><th>Próxima caducidad</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${pg.nav}`
     : '<div class="empty">No hay productos que coincidan con la búsqueda.</div>';
 }
 // Texto que empieza con = + - @ tab o retorno lleva ' para que Excel no lo ejecute como fórmula; los números (p. ej. saldo -5) se quedan como número.
@@ -11766,7 +11945,7 @@ function openDetail(id) {
       const x = after.get(l.pid + '|' + normLote(l.lote));
       if (x && x.qty < 0) { toast(`No se puede anular: del lote ${normLote(l.lote)} ya salió mercancía. Anula primero esas salidas.`); return; }
     }
-    const ok = await askConfirm('Anular movimiento', isIn ? 'Se resta esta mercancía del almacén. El registro queda marcado como anulado hasta el respaldo de la noche, y después se elimina.' : 'La mercancía regresa al almacén. El registro queda marcado como anulado hasta el respaldo de la noche, y después se elimina.', 'Sí, anular', true);
+    const ok = await askConfirm('Anular movimiento', isIn ? 'Se resta esta mercancía del almacén. El registro queda marcado como anulado hasta el respaldo de la noche, y después se elimina.' : 'La mercancía regresa al almacén. El registro queda marcado como anulado hasta el respaldo de la noche, y después se elimina.', 'Mantén para anular', true, '', true);
     if (!ok) return;
     try { await anular(f, 'Anulado'); closeModal(); toast('Movimiento anulado'); } catch (err) { toast(dbErr(err)); }
   });
@@ -11783,10 +11962,11 @@ function refreshProd() {
   const body = $('#prod-body'); if (!body) return;
   const q = S.ui.pq.trim().toLowerCase();
   const list = sortedProducts().filter(p => !q || [p.codigo, p.nombre, p.ubicacion, ...(p.alias || [])].join(' ').toLowerCase().includes(q));
-  body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th>Unidad</th><th>Otros códigos</th><th class="num">Precio</th><th class="num">Existencia</th></tr></thead><tbody>${list.map(p => `
+  const pg = paginar('prod', list);
+  body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th>Unidad</th><th>Otros códigos</th><th class="num">Precio</th><th class="num">Existencia</th></tr></thead><tbody>${pg.items.map(p => `
     <tr class="clickable" data-act="edit-prod" data-id="${esc(p.id)}" tabindex="0" aria-label="Ver y editar ${esc(p.nombre)}"><td class="mono">${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${ubiCard(p.ubicacion) || '<span class="muted">—</span>'}</td><td>${esc(p.unidad || '')}</td><td class="mono muted">${esc((p.alias || []).join(', '))}</td>
     <td class="num">${Number(p.precio) > 0 ? (p.pzsCaja > 0 && curOf(p) === S.ui.ver ? fmtUni(p.precio, curOf(p)) : money(p.precio, curOf(p))) : '—'} <span class="pill">${curOf(p)}</span></td>
-    <td class="num">${cajaPill(stockOf(p.id), p.pzsCaja)}${fmtNum(stockOf(p.id))}</td></tr>`).join('')}</tbody></table></div>`
+    <td class="num">${cajaPill(stockOf(p.id), p.pzsCaja)}${fmtNum(stockOf(p.id))}</td></tr>`).join('')}</tbody></table></div>${pg.nav}`
     : `<div class="empty"><h3>${S.productos.size ? 'Sin resultados' : 'El catálogo está vacío'}</h3><p>${S.productos.size ? 'Prueba con otra búsqueda.' : 'Los productos se crean solos al capturar existencias o entradas, o puedes agregarlos aquí.'}</p></div>`;
 }
 // Entradas de un producto, la más reciente primero.
@@ -11837,7 +12017,7 @@ function openProd(id) {
       const stock = Number((S.inv.byProd.get(p.id) || {}).total) || 0;
       const aviso = nMov ? `Atención: este producto tiene movimientos. Aparece en ${nMov} ${nMov === 1 ? 'documento' : 'documentos'} de entradas o salidas${stock > 0 ? ` y hay ${fmtNum(stock)} ${p.unidad || 'PZA'} en existencia` : ''}. Los documentos no se borran, pero el producto deja de aparecer en Existencias y no se podrá usar en nuevas salidas${stock > 0 ? ', aunque la cantidad siga registrada' : ''}. Pierde también su ubicación, precio y otros códigos. Para recuperarlo, créalo otra vez con el mismo código.` : '';
       if (!(await askConfirm('Eliminar producto', `Se quita "${p.nombre}" (${p.codigo}) del catálogo.`, 'Sí, continuar', true, aviso))) return;
-      if (!(await askConfirm('Confirma otra vez', `¿Seguro que quieres eliminar "${p.nombre}"? Esta acción no se puede deshacer.`, 'Eliminar definitivamente', true))) return;
+      if (!(await askConfirm('Confirma otra vez', `¿Seguro que quieres eliminar "${p.nombre}"? Esta acción no se puede deshacer.`, 'Mantén para eliminar', true, '', true))) return;
       try { await DB.collection('productos').doc(p.id).delete(); closeModal(); toast('Producto eliminado'); } catch (err) { msg(dbErr(err)); }
       return;
     }
@@ -12770,7 +12950,7 @@ function onMovClick(e) {
   const md = e.target.closest('[data-modo]'); if (md) { setModo(md.dataset.modo); return; }
   const b = e.target.closest('[data-mv]'); if (!b) return;
   const a = b.dataset.mv;
-  if (a === 'close') { if (M.imgUrl) URL.revokeObjectURL(M.imgUrl); closeModal(); M = null; }
+  if (a === 'close') { if (M.saving && !M.lento) return; if (M.imgUrl) URL.revokeObjectURL(M.imgUrl); closeModal(); M = null; }
   else if (a === 'scan') scanLinea(+b.closest('tr').dataset.i);
   else if (a === 'add') { M.lineas.push(newLine()); rebuildLines(); const inp = M.el.querySelector(`tr[data-i="${M.lineas.length - 1}"] input`); if (inp) inp.focus(); }
   else if (a === 'del') { if (M.lineas.length === 1) M.lineas[0] = newLine(); else M.lineas.splice(+b.closest('tr').dataset.i, 1); rebuildLines(); }
@@ -12964,14 +13144,17 @@ function capturaRepetida(doc) {
   return null;
 }
 async function saveMov() {
+  if (!M || M.saving) return; // evita guardar dos veces con doble clic o Ctrl+Enter
+  const m0 = M;
   const r = buildDoc(); if (r.error) { showMsg(r.error); return; }
   const rep = capturaRepetida(r.doc);
   if (rep) {
     const pr = S.productos.get(rep.l.pid) || {}, nom = pr.nombre || rep.l.descripcion || rep.l.codigo;
     const ok = await askConfirm('¿Captura repetida?', `Ya capturaste ${fmtNum(rep.l.cantidad)} ${rep.l.unidad || pr.unidad || 'PZA'} de "${nom}"${rep.l.lote ? ', lote ' + rep.l.lote : ''} el ${fmtDate(rep.f.fecha)}${docResp(rep.f) ? ' (' + docResp(rep.f) + ')' : ''}. Si la guardas otra vez, la existencia se suma.`, 'Guardar de todos modos', true);
-    if (!ok) return;
+    if (!ok || M !== m0) return;
   }
-  const btn = M.el.querySelector('[data-mv="save"]'); btn.disabled = true; showMsg('');
+  const btn = m0.el.querySelector('[data-mv="save"]'); const pr0 = btnProgreso(btn); m0.saving = true; showMsg('');
+  const lento = setTimeout(() => { m0.lento = true; if (M === m0) showMsg('Está tardando más de lo normal. Revisa tu internet.'); }, 10000);
   try {
     for (const p of r.newProds.values()) await DB.collection('productos').doc(p.id).set({codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, alias: [], minimo: 0, moneda: p.moneda, ubicacion: p.ubicacion || '', creadoEn: p.creadoEn, ...(p.pzsCaja ? {pzsCaja: p.pzsCaja} : {})});
     for (const [pid, cambios] of r.ubiCambios) {
@@ -12981,36 +13164,39 @@ async function saveMov() {
     }
     if (r.tid) {
       const prev = S.terceros.get(r.tid);
-      const pref = r.tipoT === 'proveedor' ? String(M.pref || '').trim().toUpperCase() : ((prev && prev.prefijo) || '');
+      const pref = r.tipoT === 'proveedor' ? String(m0.pref || '').trim().toUpperCase() : ((prev && prev.prefijo) || '');
       if (!prev || (r.nombre && prev.nombre !== r.nombre) || (r.tipoT === 'proveedor' && (prev.prefijo || '') !== pref))
         await DB.collection('terceros').doc(r.tid).set({tipo: r.tipoT, rfc: r.rfc || (prev && prev.rfc) || '', nombre: r.nombre || (prev && prev.nombre) || r.rfc, prefijo: pref});
     }
-    if (M.replaces && S.facturas.has(M.replaces)) {
-      const orig = S.facturas.get(M.replaces), copy = Object.assign({}, orig); delete copy.id;
+    if (m0.replaces && S.facturas.has(m0.replaces)) {
+      const orig = S.facturas.get(m0.replaces), copy = Object.assign({}, orig); delete copy.id;
       Object.assign(copy, {anulada: true, anuladaEn: new Date().toISOString(), anuladaMotivo: 'Corregido'});
       await DB.collection('facturas').doc(normId(orig.id + '~A' + rand())).set(JSON.parse(JSON.stringify(copy)));
       if (r.id !== orig.id) await DB.collection('facturas').doc(orig.id).delete();
     }
     await DB.collection('facturas').doc(r.id).set(JSON.parse(JSON.stringify(r.doc)));
-    if (M.imgUrl) URL.revokeObjectURL(M.imgUrl);
-    const n = r.doc.lineas.length, isIn = M.tipo === 'entrada', fixed = !!M.replaces;
-    closeModal(); M = null;
+    clearTimeout(lento); await pr0.listo();
+    if (m0.imgUrl) URL.revokeObjectURL(m0.imgUrl);
+    const n = r.doc.lineas.length, isIn = m0.tipo === 'entrada', fixed = !!m0.replaces;
+    if (M === m0) { closeModal(); M = null; }
     toast(`${fixed ? 'Corrección guardada' : isIn ? 'Entrada guardada' : 'Salida guardada'}: ${n} ${n === 1 ? 'producto' : 'productos'}`);
     if (!isIn) openVale(Object.assign({id: r.id}, r.doc));
-  } catch (e) { showMsg(dbErr(e)); btn.disabled = false; }
+  } catch (e) { clearTimeout(lento); m0.saving = m0.lento = false; pr0.error(); if (M === m0) showMsg(dbErr(e)); else toast(dbErr(e)); }
 }
 
 /* ============================ eventos globales ============================ */
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const d = document.querySelector('details.more[open]');
-  if (d) { d.open = false; const sm = d.querySelector('summary'); if (sm) sm.focus(); }
+  if (d) { menuMas(d, false); const sm = d.querySelector('summary'); if (sm) sm.focus(); }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act][tabindex]')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('click', e => {
-  document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.more-menu .btn')) d.open = false; });
+  const sm = e.target.closest('details.more > summary');
+  if (sm) { e.preventDefault(); const d = sm.parentNode; menuMas(d, !d.open || d._cierra); }
+  document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.more-menu .btn')) menuMas(d, false); });
   const tab = e.target.closest('[data-tab]'); if (tab) return go(tab.dataset.tab);
   const tt = e.target.closest('[data-tt]'); if (tt) { S.ui.tt = tt.dataset.tt; renderShell(); refreshTerc(); return; }
   const ver = e.target.closest('[data-ver]'); if (ver) { setVer(ver.dataset.ver); return; }
@@ -13029,13 +13215,14 @@ document.addEventListener('click', e => {
     else if (a === 'edit-terc') openTerc(t.dataset.id);
     else if (a === 'ver-terc') openTercProds(t.dataset.id);
     else if (a === 'tc') openTC();
+    else if (a === 'pagina') irPagina(t.dataset.k, +t.dataset.pag);
     else if (a === 'lista-stock') openListaStock(t.dataset.lista);
     else if (a === 'copy-stock') copyText(stockTSV(), 'Existencias copiadas. Pégalas en Excel.');
     else if (a === 'scan-q') scanCode('Buscar producto').then(code => {
       if (!code) return;
       const p = findProducto(code);
       if (!p) { toast(`El código ${code} no está en el catálogo.`); return; }
-      S.ui.q = p.codigo; S.ui.open.add(p.id); const q = $('#q'); if (q) q.value = p.codigo; refreshStock();
+      S.ui.q = p.codigo; S.ui.pag.stock = 1; S.ui.open.add(p.id); const q = $('#q'); if (q) q.value = p.codigo; refreshStock();
     });
     else if (a === 'copy-entrada') copyText(entradasTSV(), 'Entradas copiadas con el formato de tu Excel.');
     else if (a === 'copy-salida') copyText(salidasTSV(), 'Salidas copiadas con el formato de tu Excel.');
@@ -13045,12 +13232,16 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'q') { S.ui.q = t.value; refreshStock(); }
+  if (t.id === 'q') { S.ui.q = t.value; S.ui.pag.stock = 1; refreshStock(); }
   else if (t.id === 'mq') { S.ui.mq[S.tab === 'entradas' ? 'entrada' : 'salida'] = t.value; refreshMov(S.tab === 'entradas' ? 'entrada' : 'salida'); }
-  else if (t.id === 'pq') { S.ui.pq = t.value; refreshProd(); }
+  else if (t.id === 'pq') { S.ui.pq = t.value; S.ui.pag.prod = 1; refreshProd(); }
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'agot') { S.ui.agotados = e.target.checked; refreshStock(); }
+  if (e.target.matches && e.target.matches('[data-porpag]')) { // misma cantidad en las dos pantallas; sigue a la vista el primer producto que se veía
+    const k = e.target.closest('#stock-body') ? 'stock' : 'prod', viejo = S.ui.porPag; S.ui.porPag = Number(e.target.value); lsSet('almacen:porPag', String(S.ui.porPag));
+    irPagina(k, Math.floor((S.ui.pag[k] - 1) * viejo / S.ui.porPag) + 1); return;
+  }
+  if (e.target.id === 'agot') { S.ui.agotados = e.target.checked; S.ui.pag.stock = 1; refreshStock(); }
   else if (e.target.id === 'cad-all') { S.ui.cadSel = e.target.checked ? new Set(caducosPendientes().map(x => x.key)) : new Set(); refreshCad(); }
   else if (e.target.dataset && e.target.dataset.cad) { if (e.target.checked) S.ui.cadSel.add(e.target.dataset.cad); else S.ui.cadSel.delete(e.target.dataset.cad); refreshCad(); }
 });
@@ -13079,14 +13270,14 @@ function subscribe() {
   [['productos', S.productos], ['terceros', S.terceros], ['facturas', S.facturas]].forEach(([n, map]) => {
     DB.collection(n).onSnapshot(snap => {
       map.clear(); snap.docs.forEach(d => map.set(d.id, Object.assign({}, d.data(), {id: d.id})));
-      markLoaded(n, snap); onData();
+      S.visto[n] = true; markLoaded(n, snap); onData();
     }, onDbError);
   });
   DB.collection('config').onSnapshot(snap => {
     const d = snap.docs.find(x => x.id === 'empresa');
     if (d) S.config = Object.assign({nombre: '', rfc: ''}, d.data());
     const rc = snap.docs.find(x => x.id === 'recolecciones'); S.recol = (rc && rc.data().lotes) || {};
-    markLoaded('config', snap); renderBrand(); renderFx(); renderNav(); refresh();
+    S.visto.config = true; markLoaded('config', snap); renderBrand(); renderFx(); renderNav(); refresh();
   }, onDbError);
 }
 async function init() {
