@@ -10555,6 +10555,12 @@ const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
 const pad = n => String(n).padStart(2, '0');
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const fmtDate = iso => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso)) ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
+// Fecha y hora del equipo (lo guardado va en hora universal): 23/12/2026, 4:19 p. m.
+const fmtFechaHora = iso => {
+  const d = new Date(iso || ''); if (isNaN(d)) return '—';
+  const p = n => String(n).padStart(2, '0'), h = d.getHours();
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}, ${h % 12 || 12}:${p(d.getMinutes())} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+};
 const xDate = iso => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso)) ? iso.slice(0, 10).split('-').reverse().join('/') : '';
 const daysUntil = iso => Math.round((new Date(iso + 'T00:00:00') - new Date(todayISO() + 'T00:00:00')) / 86400000);
 const normId = s => String(s || '').trim().toUpperCase().replace(/[^A-Z0-9_\-.~:@+]/g, '_').replace(/^\.+$/, '_').slice(0, 150);
@@ -11175,7 +11181,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.22-1849';
+const APP_VERSION = '2026.12.24-0350';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11931,8 +11937,9 @@ function openDetail(id) {
     <div class="modal-body"><dl class="kv"><dt>${isIn ? 'Fecha de entrada' : 'Fecha de venta'}</dt><dd>${fmtDate(f.fecha)}</dd>${f.fechaFactura && isIn ? `<dt>Fecha de factura</dt><dd>${fmtDate(f.fechaFactura)}</dd>` : ''}
     <dt>${isIn ? 'Proveedor' : 'Cliente'}</dt><dd>${esc(f.terceroNombre || '—')} ${f.terceroRfc ? `<span class="mono muted">${esc(f.terceroRfc)}</span>` : ''}</dd>
     ${f.uuid ? `<dt>Folio fiscal</dt><dd class="mono">${esc(f.uuid)}</dd>` : ''}${desgloseHTML(f)}<dt>Total</dt><dd>${f.total != null ? fmtCur(f.total, curOf(f)) + conv : '—'}</dd><dt>Moneda</dt><dd>${curOf(f)}${f.tc ? ' · TC ' + fmtCur(f.tc, 'MXN') : ''}</dd><dt>${isIn ? 'Recibió' : 'Vendió'}</dt><dd>${esc(docResp(f) || '—')}</dd>
+    ${f.creadaEn ? `<dt>Hora de captura</dt><dd>${fmtFechaHora(f.capturadaEn || f.creadaEn)}</dd>${f.capturadaEn ? `<dt>Última corrección</dt><dd>${fmtFechaHora(f.creadaEn)}</dd>` : ''}` : ''}
     ${isIn ? '' : [['Área / Departamento', f.area], ['Solicitante', f.solicitante], ['Destino', f.destino], ['Motivo de salida', f.motivoSalida], ['No. de pedido', f.pedido], ['Observaciones', f.observaciones]].filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}
-    ${f.anulada ? `<dt>${f.anuladaMotivo === 'Corregido' ? 'Corregido' : 'Anulado'}</dt><dd>${fmtDate((f.anuladaEn || '').slice(0, 10))}${f.anuladaMotivo && f.anuladaMotivo !== 'Corregido' && f.anuladaMotivo !== 'Anulado' ? ' · ' + esc(f.anuladaMotivo) : ''}<div class="muted" style="font-size:12px">Este registro ya no cuenta en el almacén. Se elimina solo con el respaldo de la noche.</div></dd>` : ''}</dl>
+    ${f.anulada ? `<dt>${f.anuladaMotivo === 'Corregido' ? 'Corregido' : 'Anulado'}</dt><dd>${fmtFechaHora(f.anuladaEn)}${f.anuladaMotivo && f.anuladaMotivo !== 'Corregido' && f.anuladaMotivo !== 'Anulado' ? ' · ' + esc(f.anuladaMotivo) : ''}<div class="muted" style="font-size:12px">Este registro ya no cuenta en el almacén. Se elimina solo con el respaldo de la noche.</div></dd>` : ''}</dl>
     <div class="tablewrap"><table class="tbl inner"><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th class="num">Cant.</th><th>Lote</th><th>Caducidad</th><th>Ubicación</th><th class="num">P. unit.</th>${hayDesc ? '<th class="num">Importe</th><th class="num">Descuento</th><th class="num">Con descuento</th>' : ''}</tr></thead><tbody>${lr}</tbody></table></div></div>
     <div class="modal-foot">${f.anulada ? '' : `<button class="btn danger" type="button" data-d="del" style="margin-right:auto">Anular</button><button class="btn" type="button" data-d="fix">Corregir</button>`}${isIn ? '' : '<button class="btn primary" type="button" data-d="vale">Vale de salida</button>'}<button class="btn" type="button" data-d="x">Cerrar</button></div>`, {wide: true});
   m.addEventListener('click', async e => {
@@ -13116,6 +13123,8 @@ function buildDoc() {
     descuento: descMonto() > 0 ? {tipo: M.descTipo, valor: parseFloat(M.descValor), monto: descMonto()} : null,
     moneda: M.moneda, tc: tcDoc > 0 ? tcDoc : null,
     responsable: (M.resp || '').trim(), creadaEn: new Date().toISOString(), lineas};
+  // creadaEn cambia con cada corrección (sirve para detectar choques entre equipos); la hora de la primera captura se conserva aparte
+  const orig = M.replaces && S.facturas.get(M.replaces); if (orig && (orig.capturadaEn || orig.creadaEn)) doc.capturadaEn = orig.capturadaEn || orig.creadaEn;
   if (!isIn) Object.assign(doc, {area: M.area.trim(), solicitante: M.solicitante.trim(), destino: modo === 'ajuste' ? M.destino.trim() : '',
     motivoSalida: modo === 'ajuste' ? '' : M.motivoSalida.trim(), pedido: M.pedido.trim(), observaciones: M.obs.trim()});
   // existencias: nada puede quedar en negativo
