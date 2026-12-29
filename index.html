@@ -92,7 +92,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 .more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:290px;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(2,30,70,.18)}
 .more-menu .btn{border:0;justify-content:flex-start;text-align:left;width:100%}
 .more-menu .btn:hover{background:var(--surface-2)}
-.toolbar input[type="search"]{flex:1 1 220px;max-width:360px}
+.filtros-menu{min-width:300px;gap:10px;padding:12px}
+.filtros-menu .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filtros-menu .field>input,.filtros-menu .field>select{width:100%}
+.filtros-menu .btn.sm{margin-top:2px;align-self:flex-start}
+.fbadge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:var(--surface);font-size:11px;font-weight:700}
+.buscar{--lado:40px;position:relative;flex:0 0 var(--lado);width:var(--lado);height:var(--lado)}
+.buscar.abierto{flex:0 1 360px;width:360px;max-width:100%}
+@media (min-width:761px){.buscar.abierto:has(~ .scan-q){flex-basis:260px;width:260px}}
+.buscar input::placeholder{text-overflow:ellipsis}
+.buscar-in{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;width:100%;height:100%;overflow:hidden;border:1px solid var(--line);border-radius:calc(var(--lado) / 2);background:var(--surface);will-change:width}
+.buscar-in:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.buscar .lupa{flex:0 0 calc(var(--lado) - 2px);height:100%;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--accent);font-size:15px;cursor:pointer}
+.buscar .lupa:focus-visible{outline:none}
+.buscar .lupa[data-busca="cerrar"]{color:var(--muted)}
+.buscar input[type="search"]{flex:1 1 0;width:0;min-width:0;max-width:none;height:100%;min-height:0;padding:0 2px;border:0;outline:0;box-shadow:none;background:none;opacity:0;transition:opacity .35s ease .15s;-webkit-appearance:none;appearance:none}
+.buscar input::-webkit-search-cancel-button{display:none}
+.buscar.abierto input[type="search"]{opacity:1}
+.buscar:not(.abierto) input,.buscar:not(.abierto) .lupa[data-busca="cerrar"]{visibility:hidden}
 .chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
 .stat{background:var(--surface);padding:12px 16px}
@@ -179,7 +196,7 @@ button.stat::after{content:"Ver lista ›";position:absolute;top:14px;right:14px
 .modal.lista{width:min(980px,100%)}
 .modal.lista .tablewrap{max-height:min(58vh,560px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 .modal.lista thead th{position:sticky;top:0;z-index:1}
-.modal.lista .lista-q{width:100%;margin-bottom:12px}
+.modal.lista .buscar{margin-bottom:12px}
 
 /* controles */
 input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
@@ -351,7 +368,8 @@ tr.open .chev{transform:rotate(90deg)}
   .nav button{padding:12px}
   .wrap{padding:8px}
   .panel-head,.toolbar{padding:10px}
-  .toolbar input[type="search"]{flex:1 1 100%;max-width:none}
+  .buscar{--lado:46px}
+  .buscar.abierto{flex:1 1 100%;width:100%}
   .toolbar .btn{flex:1 1 auto}
   .toolbar .spacer{display:none}
   .stats{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:1px;scrollbar-width:none}
@@ -10576,7 +10594,8 @@ const S = {
   productos: new Map(), terceros: new Map(), facturas: new Map(),
   config: {nombre: '', rfc: ''}, recol: {},
   loaded: {}, visto: {}, inv: {lots: new Map(), byProd: new Map()},
-  ui: {pag: {stock: 1, prod: 1}, porPag: [10, 20, 50, 100].includes(Number(lsGet('almacen:porPag'))) ? Number(lsGet('almacen:porPag')) : 20, cadSel: new Set(), q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN'}
+  ui: {pag: {stock: 1, prod: 1}, porPag: [10, 20, 50, 100].includes(Number(lsGet('almacen:porPag'))) ? Number(lsGet('almacen:porPag')) : 20, cadSel: new Set(), q: '', agotados: false, open: new Set(), pq: '', mq: {entrada: '', salida: ''}, tt: 'proveedor', ver: lsGet('almacen:ver') === 'USD' ? 'USD' : 'MXN',
+    filtros: {stock: {unidad: '', pMin: '', pMax: '', altaD: '', altaH: '', cadD: '', cadH: ''}, prod: {unidad: '', pMin: '', pMax: '', altaD: '', altaH: '', cadD: '', cadH: ''}}}
 };
 let DB = null, loadTimer = null;
 
@@ -10959,6 +10978,34 @@ function conPrefijo(code) {
 }
 const sortedProducts = () => [...S.productos.values()].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', {numeric: true}));
 const terceroId = (tipo, key) => tipo + '-' + normId(key);
+// Un proveedor o cliente es el mismo si coincide su RFC (con o sin guiones) o su nombre (sin importar acentos ni mayúsculas).
+const rfcLimpio = s => String(s || '').toUpperCase().replace(/[^A-Z0-9Ñ&]/g, '');
+const nomClave = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9&]+/g, ' ').trim();
+let tercMap = new Map(); // id guardado -> id principal del grupo
+function agruparTerceros() {
+  const padre = new Map(), porClave = new Map();
+  const raiz = id => { while (padre.get(id) !== id) id = padre.get(id); return id; };
+  const puntos = t => { const r = rfcLimpio(t.rfc); return (/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(r) ? 2 : 0) + (r && t.id === terceroId(t.tipo, r) ? 1 : 0); };
+  const lista = [...S.terceros.values()].sort((a, b) => puntos(b) - puntos(a) || (a.id < b.id ? -1 : 1)), orden = new Map(lista.map((t, i) => [t.id, i]));
+  for (const t of lista) {
+    padre.set(t.id, t.id);
+    const r = rfcLimpio(t.rfc), n = nomClave(t.nombre);
+    for (const k of [r && t.tipo + '|r|' + r, n && t.tipo + '|n|' + n]) {
+      if (!k) continue;
+      if (!porClave.has(k)) { porClave.set(k, t.id); continue; }
+      const a = raiz(porClave.get(k)), b = raiz(t.id); if (a === b) continue;
+      if (orden.get(a) < orden.get(b)) padre.set(b, a); else padre.set(a, b);
+    }
+  }
+  tercMap = new Map(lista.map(t => [t.id, raiz(t.id)]));
+}
+const tercPrincipal = id => tercMap.get(id) || id;
+const tercerosUnicos = tipo => [...S.terceros.values()].filter(t => t.tipo === tipo && tercPrincipal(t.id) === t.id);
+function buscaTercero(tipo, rfc, nombre) {
+  const r = rfcLimpio(rfc), n = nomClave(nombre), todos = [...S.terceros.values()].filter(t => t.tipo === tipo);
+  const t = (r && todos.find(t => rfcLimpio(t.rfc) === r)) || (n && todos.find(t => nomClave(t.nombre) === n));
+  return t ? S.terceros.get(tercPrincipal(t.id)) || t : null;
+}
 
 /* ============================ ubicación (B01-C02-A03-RP1) ============================ */
 // Orden fijo: Bodega (2 dígitos) - Cuarto (2) - Anaquel (2) - Repisa (1), o bien Bodega - Cuarto - PT / RF / RESCAD (2).
@@ -11072,6 +11119,37 @@ function renderBrand() { $('#brand-name').textContent = S.config.nombre || 'Conf
 function go(tab) { S.tab = tab; renderNav(); renderShell(); refresh(); try { history.replaceState(null, '', '#' + tab); } catch (e) {} }
 const spin = '<div class="esq" role="status" aria-label="Cargando">' + '<div class="esq-fila"><i></i><i></i><i></i><i></i></div>'.repeat(8) + '</div>';
 const spinStats = '<div class="stat esq" aria-hidden="true"><i></i><i></i></div>'.repeat(4);
+// Buscador plegado en una lupa: al tocarla se despliega la barra; la ✕ borra la búsqueda y la vuelve a plegar.
+const BUSCA_MS = 600;
+const buscador = input => `<div class="buscar${/ value="[^"]/.test(input) ? ' abierto' : ''}"><div class="buscar-in"><button class="lupa" type="button" data-busca="abrir" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>${input}<button class="lupa" type="button" data-busca="cerrar" aria-label="Cerrar búsqueda" title="Cerrar búsqueda">✕</button></div></div>`;
+function moverBuscador(box, abrir) {
+  if (box.classList.contains('abierto') === abrir) return;
+  const pill = box.firstElementChild, barra = box.closest('.toolbar'), otros = barra ? [...barra.children].filter(x => x !== box) : [];
+  const pos = x => x.getBoundingClientRect(), w0 = pos(pill).width, h0 = barra ? pos(barra).height : 0, r0 = otros.map(pos);
+  for (const x of [pill, barra, ...otros]) if (x) x.getAnimations().forEach(a => { if (a.id === 'busca') a.cancel(); });
+  box.classList.toggle('abierto', abrir);
+  if (sinMov()) return;
+  const op = {duration: BUSCA_MS, easing: 'cubic-bezier(.4,0,.2,1)', id: 'busca'};
+  const w1 = pos(pill).width, h1 = barra ? pos(barra).height : 0, r1 = otros.map(pos);
+  pill.animate([{width: w0 + 'px'}, {width: w1 + 'px'}], op);
+  if (barra && Math.abs(h0 - h1) > 1) barra.animate([{height: h0 + 'px'}, {height: h1 + 'px'}], op);
+  otros.forEach((x, i) => { const dx = r0[i].left - r1[i].left, dy = r0[i].top - r1[i].top; if (r0[i].width && (dx || dy)) x.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}], op); });
+}
+function cerrarBuscador(box) {
+  const inp = box.querySelector('input');
+  if (inp.value) { inp.value = ''; inp.dispatchEvent(new Event('input', {bubbles: true})); }
+  moverBuscador(box, false); box.querySelector('[data-busca="abrir"]').focus({preventScroll: true});
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-busca]'); if (!b) return;
+  const box = b.closest('.buscar');
+  if (b.dataset.busca === 'cerrar') { cerrarBuscador(box); return; }
+  moverBuscador(box, true); box.querySelector('input').focus({preventScroll: true});
+});
+document.addEventListener('keydown', e => {
+  const box = e.key === 'Escape' && e.target.closest && e.target.closest('.buscar.abierto'); if (!box) return;
+  e.preventDefault(); e.stopImmediatePropagation(); cerrarBuscador(box);
+}, true);
 const sinMov = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Pestaña deslizante: primero avanza el borde de adelante y luego lo alcanza el de atrás. Se acuerda de dónde estaba aunque se vuelva a dibujar. */
 const POS = {};
@@ -11181,7 +11259,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.24-0350';
+const APP_VERSION = '2026.12.28-2005';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -11250,9 +11328,10 @@ function renderShell() {
   if (t === 'existencias') {
     v.innerHTML = `<section class="panel"><div id="stats" class="stats" role="region" aria-label="Resumen de existencias" tabindex="0">${spinStats}</div>
       <div class="toolbar">
-        <input id="q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar" value="${esc(S.ui.q)}">
+        ${buscador(`<input id="q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar" value="${esc(S.ui.q)}">`)}
         <button class="btn scan-q" type="button" data-act="scan-q" title="Buscar escaneando el código">${SCAN_ICON} Escanear</button>
         <label class="chk sw"><input type="checkbox" role="switch" id="agot" ${S.ui.agotados ? 'checked' : ''}> Incluir agotados</label>
+        ${filtrosHTML('stock')}
         <span class="spacer"></span>
         <details class="more" id="more-stock"><summary class="btn">Más acciones</summary>
           <div class="more-menu" role="group" aria-label="Más acciones">
@@ -11267,7 +11346,7 @@ function renderShell() {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>${tipo === 'entrada' ? 'Registro de entradas' : 'Registro de ventas (salidas)'}</h2>
       <button class="btn" type="button" data-act="copy-${tipo}">Copiar en formato Excel</button>
       <button class="btn primary" type="button" data-act="new-${tipo}">${tipo === 'entrada' ? 'Nueva entrada' : 'Nueva salida'}</button></div>
-      <div class="toolbar"><input id="mq" type="search" placeholder="Buscar por número, ${tipo === 'entrada' ? 'proveedor' : 'cliente'}, producto o lote" aria-label="Buscar" value="${esc(S.ui.mq[tipo])}"></div>
+      <div class="toolbar">${buscador(`<input id="mq" type="search" placeholder="Buscar por número, ${tipo === 'entrada' ? 'proveedor' : 'cliente'}, producto o lote" aria-label="Buscar" value="${esc(S.ui.mq[tipo])}">`)}</div>
       <div id="mov-body">${spin}</div></section>`;
   } else if (t === 'caducos') {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Productos caducos</h2>
@@ -11277,10 +11356,11 @@ function renderShell() {
       <div id="cad-body">${spin}</div></section>`;
   } else if (t === 'productos') {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Catálogo de productos</h2><button class="btn primary" type="button" data-act="new-prod">Nuevo producto</button></div>
-      <div class="toolbar"><input id="pq" type="search" placeholder="Buscar por código, nombre o código alterno" aria-label="Buscar" value="${esc(S.ui.pq)}"></div><div id="prod-body">${spin}</div></section>`;
+      <div class="toolbar">${buscador(`<input id="pq" type="search" placeholder="Buscar por código, nombre o código alterno" aria-label="Buscar" value="${esc(S.ui.pq)}">`)}<span class="spacer"></span>${filtrosHTML('prod')}</div><div id="prod-body">${spin}</div></section>`;
   } else {
     v.innerHTML = `<section class="panel"><div class="panel-head"><h2>Proveedores y clientes</h2>
       <div class="seg desl" data-k="tt" role="group" aria-label="Ver"><button type="button" data-tt="proveedor" aria-pressed="${S.ui.tt === 'proveedor'}">Proveedores</button><button type="button" data-tt="cliente" aria-pressed="${S.ui.tt === 'cliente'}">Clientes</button></div></div>
+      <div class="toolbar">${buscador(`<input id="tq" type="search" placeholder="Buscar ${S.ui.tt === 'cliente' ? 'cliente' : 'proveedor'} por nombre${S.ui.tt === 'cliente' ? ' o RFC' : ', RFC o prefijo'}" aria-label="Buscar ${S.ui.tt === 'cliente' ? 'cliente' : 'proveedor'}" value="${esc(S.ui.tq || '')}">`)}</div>
       <div id="terc-body">${spin}</div></section>`;
     deslizar(v.querySelector('.seg.desl'), 'tt');
   }
@@ -11443,7 +11523,7 @@ function openListaStock(k) {
   const cols = deProd ? '<th>Código</th><th>Producto</th><th>Ubicación</th><th class="num">Existencia</th><th class="num">Lotes</th><th>Próxima caducidad</th>'
     : '<th>Código</th><th>Producto</th><th>Lote</th><th>Ubicación</th><th class="num">Existencia</th><th>Caducidad</th>';
   const m = openModal(`<div class="modal-head"><h2>${L.titulo} (${items.length})</h2><button class="icon-btn" type="button" data-ls="x" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body">${items.length ? '<input class="lista-q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar en la lista" autofocus>' : ''}<div data-ls-body></div></div>
+    <div class="modal-body">${items.length ? buscador('<input class="lista-q" type="search" placeholder="Buscar por producto, código o lote" aria-label="Buscar en la lista">') : ''}<div data-ls-body></div></div>
     <div class="modal-foot"><button class="btn" type="button" data-ls="x">Cerrar</button></div>`);
   m.classList.add('lista');
   const pinta = q => {
@@ -11456,6 +11536,71 @@ function openListaStock(k) {
   m.addEventListener('input', e => { if (e.target.matches('.lista-q')) pinta(e.target.value.trim().toLowerCase()); });
   m.addEventListener('click', e => { if (e.target.closest('[data-ls="x"]')) closeModal(); });
   modalDesde(m, () => document.querySelector(`#stats [data-lista="${k}"]`));
+}
+/* ---------- filtros de Existencias y Productos (por precio, fechas y unidad) ---------- */
+const filtroBase = () => ({unidad: '', pMin: '', pMax: '', altaD: '', altaH: '', cadD: '', cadH: ''});
+const nFiltros = f => [f.unidad, (f.pMin !== '' || f.pMax !== ''), (f.altaD || f.altaH), (f.cadD || f.cadH)].filter(Boolean).length;
+function unidadesEnUso() {
+  const set = new Set(), nom = Object.fromEntries(UNIDADES);
+  for (const p of S.productos.values()) if (p.unidad) set.add(p.unidad);
+  return [...set].sort((a, b) => a.localeCompare(b, 'es')).map(u => [u, nom[u] || u]);
+}
+function lotsActivos(pid) { return ((S.inv.byProd.get(pid) || {}).lots || []).filter(l => l.qty > 0); }
+// Decide si un producto pasa los filtros: unidad, rango de precio, rango de fecha de alta y, por caducidad de sus lotes con existencia.
+function prodPasaFiltros(p, f) {
+  if (f.unidad && (p.unidad || '') !== f.unidad) return false;
+  const pr = Number(p.precio) || 0;
+  if (f.pMin !== '' && pr < Number(f.pMin)) return false;
+  if (f.pMax !== '' && pr > Number(f.pMax)) return false;
+  const alta = (p.creadoEn || '').slice(0, 10);
+  if (f.altaD && (!alta || alta < f.altaD)) return false;
+  if (f.altaH && (!alta || alta > f.altaH)) return false;
+  if (f.cadD || f.cadH) {
+    const hay = lotsActivos(p.id).some(l => {
+      const c = (l.caducidad || '').slice(0, 10); if (!c) return false;
+      if (f.cadD && c < f.cadD) return false;
+      if (f.cadH && c > f.cadH) return false;
+      return true;
+    });
+    if (!hay) return false;
+  }
+  return true;
+}
+function filtrosHTML(k) {
+  const f = S.ui.filtros[k], n = nFiltros(f);
+  const uni = unidadesEnUso().map(([u, nm]) => `<option value="${esc(u)}" ${f.unidad === u ? 'selected' : ''}>${esc(nm)}</option>`).join('');
+  return `<details class="more filtros" id="filtros-${k}" data-fk="${k}"><summary class="btn">Filtros${n ? ` <span class="fbadge">${n}</span>` : ''}</summary>
+    <div class="more-menu filtros-menu" role="group" aria-label="Filtros">
+      <div class="field"><label>Unidad</label><select data-f="unidad"><option value="">Todas</option>${uni}</select></div>
+      <div class="frow"><div class="field"><label>Precio desde</label><input type="number" min="0" step="any" inputmode="decimal" data-f="pMin" value="${esc(f.pMin)}"></div>
+        <div class="field"><label>Precio hasta</label><input type="number" min="0" step="any" inputmode="decimal" data-f="pMax" value="${esc(f.pMax)}"></div></div>
+      <div class="frow"><div class="field"><label>Alta desde</label><input type="date" data-f="altaD" value="${esc(f.altaD)}"></div>
+        <div class="field"><label>Alta hasta</label><input type="date" data-f="altaH" value="${esc(f.altaH)}"></div></div>
+      <div class="frow"><div class="field"><label>Caducidad desde</label><input type="date" data-f="cadD" value="${esc(f.cadD)}"></div>
+        <div class="field"><label>Caducidad hasta</label><input type="date" data-f="cadH" value="${esc(f.cadH)}"></div></div>
+      <button class="btn sm" type="button" data-act="limpiar-filtros" data-k="${k}" ${n ? '' : 'disabled'}>Limpiar filtros</button>
+    </div></details>`;
+}
+function leeFiltros(k) {
+  const box = document.getElementById('filtros-' + k); if (!box) return;
+  const f = S.ui.filtros[k];
+  box.querySelectorAll('[data-f]').forEach(el => { f[el.dataset.f] = el.value; });
+  S.ui.pag[k] = 1;
+  const n = nFiltros(f), sum = box.querySelector('summary');
+  if (sum) sum.innerHTML = 'Filtros' + (n ? ` <span class="fbadge">${n}</span>` : '');
+  const clr = box.querySelector('[data-act="limpiar-filtros"]'); if (clr) clr.disabled = !n;
+  (k === 'stock' ? refreshStock : refreshProd)();
+}
+function limpiaFiltros(k) {
+  S.ui.filtros[k] = filtroBase();
+  const box = document.getElementById('filtros-' + k);
+  if (box) {
+    box.querySelectorAll('[data-f]').forEach(el => { el.value = ''; });
+    const sum = box.querySelector('summary'); if (sum) sum.innerHTML = 'Filtros';
+    const clr = box.querySelector('[data-act="limpiar-filtros"]'); if (clr) clr.disabled = true;
+  }
+  S.ui.pag[k] = 1;
+  (k === 'stock' ? refreshStock : refreshProd)();
 }
 function refreshStock() {
   const body = $('#stock-body'); if (!body) return;
@@ -11471,6 +11616,7 @@ function refreshStock() {
   const rows = [], lista = [];
   for (const p of sortedProducts()) {
     const info = S.inv.byProd.get(p.id) || {total: 0, lots: []};
+    if (!prodPasaFiltros(p, S.ui.filtros.stock)) continue;
     const shown = info.lots.filter(l => S.ui.agotados ? true : l.qty !== 0);
     if (!S.ui.agotados && info.total <= 0 && !shown.length) continue;
     if (q) {
@@ -11968,7 +12114,7 @@ async function anular(f, motivo) {
 function refreshProd() {
   const body = $('#prod-body'); if (!body) return;
   const q = S.ui.pq.trim().toLowerCase();
-  const list = sortedProducts().filter(p => !q || [p.codigo, p.nombre, p.ubicacion, ...(p.alias || [])].join(' ').toLowerCase().includes(q));
+  const list = sortedProducts().filter(p => (!q || [p.codigo, p.nombre, p.ubicacion, ...(p.alias || [])].join(' ').toLowerCase().includes(q)) && prodPasaFiltros(p, S.ui.filtros.prod));
   const pg = paginar('prod', list);
   body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Código</th><th>Producto</th><th>Ubicación</th><th>Unidad</th><th>Otros códigos</th><th class="num">Precio</th><th class="num">Existencia</th></tr></thead><tbody>${pg.items.map(p => `
     <tr class="clickable" data-act="edit-prod" data-id="${esc(p.id)}" tabindex="0" aria-label="Ver y editar ${esc(p.nombre)}"><td class="mono">${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${ubiCard(p.ubicacion) || '<span class="muted">—</span>'}</td><td>${esc(p.unidad || '')}</td><td class="mono muted">${esc((p.alias || []).join(', '))}</td>
@@ -12174,16 +12320,20 @@ function refreshTerc() {
   const body = $('#terc-body'); if (!body) return;
   const tipo = S.ui.tt, ft = tipo === 'proveedor' ? 'entrada' : 'salida';
   const agg = new Map();
-  for (const t of S.terceros.values()) if (t.tipo === tipo) agg.set(t.id, {t, n: 0, total: 0, last: ''});
+  for (const t of tercerosUnicos(tipo)) agg.set(t.id, {t, n: 0, total: 0, last: ''});
   for (const f of activeDocs()) {
     if (f.tipo !== ft || !f.terceroId) continue;
-    let a = agg.get(f.terceroId);
-    if (!a) { a = {t: {id: f.terceroId, tipo, nombre: f.terceroNombre, rfc: f.terceroRfc}, n: 0, total: 0, last: ''}; agg.set(f.terceroId, a); }
+    const tid = tercPrincipal(f.terceroId);
+    let a = agg.get(tid);
+    if (!a) { a = {t: {id: tid, tipo, nombre: f.terceroNombre, rfc: f.terceroRfc}, n: 0, total: 0, last: ''}; agg.set(tid, a); }
     const v = convAmt(f.total || 0, curOf(f), f.tc);
     a.n++; a.total = r2(a.total + (v == null ? Number(f.total || 0) : v)); if ((f.fecha || '') > a.last) a.last = f.fecha || '';
   }
-  const list = [...agg.values()].sort((a, b) => b.total - a.total || b.n - a.n);
-  const max = Math.max(1, ...list.map(a => a.total));
+  const todos = [...agg.values()].sort((a, b) => b.total - a.total || b.n - a.n);
+  const max = Math.max(1, ...todos.map(a => a.total));
+  const q = nomClave(S.ui.tq), qr = rfcLimpio(S.ui.tq);
+  const list = !q ? todos : todos.filter(a => nomClave(a.t.nombre).includes(q) || (qr && rfcLimpio(a.t.rfc).includes(qr)) || (qr && rfcLimpio(a.t.prefijo).includes(qr)));
+  if (q && !list.length) { body.innerHTML = `<div class="empty"><h3>Sin resultados</h3><p>No hay ${tipo === 'proveedor' ? 'proveedores' : 'clientes'} que coincidan con "${esc(S.ui.tq.trim())}".</p></div>`; return; }
   body.innerHTML = list.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>${tipo === 'proveedor' ? 'Proveedor' : 'Cliente'}</th><th>RFC</th><th class="num">Documentos</th><th>${tipo === 'proveedor' ? 'Comprado' : 'Vendido'}</th><th>Último</th>${tipo === 'proveedor' ? '<th>Prefijo</th>' : ''}<th></th></tr></thead><tbody>${list.map(a => `
     <tr class="clickable" data-act="ver-terc" data-id="${esc(a.t.id)}"><td>${esc(a.t.nombre || '—')}</td><td class="mono">${esc(a.t.rfc || '')}</td><td class="num">${a.n}</td><td style="min-width:150px">${fmtCur(a.total, S.ui.ver)}<span class="bar" style="width:${Math.round(a.total / max * 100)}%"></span></td><td>${fmtDate(a.last)}</td>${tipo === 'proveedor' ? `<td class="mono">${esc(a.t.prefijo || '—')}</td>` : ''}
     <td class="num"><button class="btn sm" type="button" data-act="ver-terc" data-id="${esc(a.t.id)}">Productos</button> ${S.terceros.has(a.t.id) ? `<button class="btn sm" type="button" data-act="edit-terc" data-id="${esc(a.t.id)}">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
@@ -12192,7 +12342,7 @@ function refreshTerc() {
 // Productos de un proveedor (lo que le hemos comprado) o de un cliente (lo que nos compra), con orden elegible.
 const TERC_ORD = [['mas', 'Más comprados primero'], ['menos', 'Menos comprados primero'], ['ultima', 'Última compra (más reciente primero)'], ['primera', 'Primera compra (más antigua primero)']];
 function tercProductos(id) {
-  const base = S.terceros.get(id), todos = activeDocs().filter(f => f.terceroId === id);
+  const base = S.terceros.get(id), todos = activeDocs().filter(f => tercPrincipal(f.terceroId) === tercPrincipal(id));
   if (!base && !todos.length) return null;
   const tipo = base ? base.tipo : (todos[0].tipo === 'entrada' ? 'proveedor' : 'cliente'), ft = tipo === 'proveedor' ? 'entrada' : 'salida';
   const docs = todos.filter(f => f.tipo === ft), agg = new Map();
@@ -12252,7 +12402,11 @@ function openTerc(id) {
     if (b.dataset.t === 'x') return closeModal();
     const nombre = m.querySelector('#t-nom').value.trim(); if (!nombre) return;
     const pf = m.querySelector('#t-pref'), prefijo = pf ? pf.value.trim().toUpperCase() : (t.prefijo || '');
-    try { await DB.collection('terceros').doc(t.id).set({tipo: t.tipo, rfc: t.rfc || '', nombre, prefijo}); closeModal(); toast('Guardado'); } catch (err) { toast(dbErr(err)); }
+    try {
+      const gemelos = [...S.terceros.values()].filter(x => x.id !== t.id && tercPrincipal(x.id) === t.id); // si estaba repetido, todos quedan con el mismo nombre
+      await DB.collection('terceros').doc(t.id).set({tipo: t.tipo, rfc: t.rfc || '', nombre, prefijo});
+      for (const x of gemelos) await DB.collection('terceros').doc(x.id).set({tipo: x.tipo, rfc: x.rfc || '', nombre, prefijo});
+      closeModal(); toast('Guardado'); } catch (err) { toast(dbErr(err)); }
   });
 }
 function openEmpresa() {
@@ -12545,7 +12699,7 @@ function openMov(tipo, modo, from) {
        motivo: MOTIVOS[tipo][0], resp: lsGet('almacen:resp:' + tipo), pref: '', lineas: [newLine()], imgUrl: null, subtotal: 0, xmlSub: null, autoFolio: '', descTipo: 'pct', descValor: '',
        area: from ? from.area || '' : '', solicitante: from ? from.solicitante || '' : '', destino: from ? from.destino || '' : '',
        motivoSalida: from ? from.motivoSalida || '' : '', pedido: from ? from.pedido || '' : '', obs: from ? from.observaciones || '' : '',
-       moneda: from ? curOf(from) : 'MXN', tc: from && Number(from.tc) > 0 ? String(from.tc) : (tcHoy() ? String(tcHoy()) : '')};
+       moneda: from ? curOf(from) : 'MXN', tc: from && Number(from.tc) > 0 ? String(from.tc) : (tcHoy() && !(from && from.tipo === 'entrada') ? String(tcHoy()) : '')};
   if (from) {
     if (from.descuento && from.descuento.valor > 0) Object.assign(M, {descTipo: from.descuento.tipo === 'monto' ? 'monto' : 'pct', descValor: String(from.descuento.valor)});
     Object.assign(M, {uuid: from.uuid || '', folio: from.folio || '', fecha: from.fecha || todayISO(), fechaFactura: from.fechaFactura || '', rfc: from.terceroRfc || '', nombre: from.terceroNombre || '',
@@ -12590,7 +12744,7 @@ function movHTML() {
           ${withModes('foto xml', `<label for="h-total">Total de la factura</label><input id="h-total" type="number" step="0.01" min="0" inputmode="decimal" data-h="total" value="${esc(M.total)}" placeholder="0.00">`)}
           ${withModes('foto', `<label for="h-iva">IVA</label><select id="h-iva" data-h="iva"><option value="16">16% en todo</option><option value="0">Sin IVA</option><option value="none">No revisar total</option></select>`)}
           ${withModes('foto xml nota ajuste', `<label for="h-mon">Moneda de los precios</label><select id="h-mon" data-h="moneda"><option value="MXN" ${M.moneda === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${M.moneda === 'USD' ? 'selected' : ''}>USD (dólares)</option></select>`)}
-          ${withModes('foto xml nota ajuste', `<label for="h-tc">Tipo de cambio (pesos por USD)</label><input id="h-tc" type="number" step="0.0001" min="0" inputmode="decimal" data-h="tc" value="${esc(M.tc)}" placeholder="Ej. 18.25">`)}
+          ${withModes('foto xml nota ajuste', `<label for="h-tc">Tipo de cambio (pesos por USD)${isIn ? ' (opcional)' : ''}</label><input id="h-tc" type="number" step="0.0001" min="0" inputmode="decimal" data-h="tc" value="${esc(M.tc)}" placeholder="Ej. 18.25">`)}
           ${withModes('foto xml nota ajuste', `<label for="h-resp">${isIn ? 'Recibió' : 'Vendió / entregó'}</label><input id="h-resp" data-h="resp" value="${esc(M.resp)}" autocomplete="off">`)}
           ${isIn ? withModes('foto', `<label for="h-desc">Descuento (opcional)</label><div class="descrow"><select data-h="descTipo" aria-label="Tipo de descuento"><option value="pct" ${M.descTipo === 'pct' ? 'selected' : ''}>%</option><option value="monto" ${M.descTipo === 'monto' ? 'selected' : ''}>$</option></select><input id="h-desc" type="number" step="0.01" min="0" inputmode="decimal" data-h="descValor" value="${esc(M.descValor)}" placeholder="Ej. 30 o 4000"></div><span class="note">Se resta antes del IVA <b id="desc-res"></b></span>`).replace('class="field"', 'class="field span2"') : ''}
           ${isIn ? '' : (() => {
@@ -12829,13 +12983,10 @@ function recalcTotals() {
 }
 function currentTerceroId() {
   const tipoT = M.tipo === 'entrada' ? 'proveedor' : 'cliente';
-  const key = (M.modo === 'foto' || M.modo === 'xml') ? (M.rfc || M.nombre) : M.nombre;
-  if (!key || !key.trim()) return '';
-  const byKey = terceroId(tipoT, key);
-  if (S.terceros.has(byKey)) return byKey;
-  const n = M.nombre.trim().toUpperCase();
-  for (const t of S.terceros.values()) if (t.tipo === tipoT && n && String(t.nombre).toUpperCase() === n) return t.id;
-  return byKey;
+  const rfc = (M.modo === 'foto' || M.modo === 'xml') ? rfcLimpio(M.rfc) : '', nombre = String(M.nombre || '').trim();
+  if (!rfc && !nombre) return '';
+  const t = buscaTercero(tipoT, rfc, nombre);
+  return t ? t.id : terceroId(tipoT, rfc || nombre);
 }
 function loadPref() {
   if (!M || M.tipo !== 'entrada' || M.prefTouched) return;
@@ -12848,8 +12999,8 @@ function renderSugeridos() {
   if (M.modo === 'ajuste') { box.hidden = true; return; }
   const tid = currentTerceroId(); if (!tid) { box.hidden = true; return; }
   const seen = new Map();
-  for (const f of activeDocs().filter(f => f.tipo === M.tipo && f.terceroId === tid).sort(byDate)) for (const l of f.lineas || []) seen.set(l.pid, l);
-  const items = [...seen.values()].reverse().filter(l => S.productos.has(l.pid) && (M.tipo === 'entrada' || stockOf(l.pid, M.inv) > 0)).slice(0, 14);
+  for (const f of activeDocs().filter(f => f.tipo === M.tipo && tercPrincipal(f.terceroId) === tid).sort(byDate)) for (const l of f.lineas || []) seen.set(l.pid, l);
+  const items = [...seen.values()].reverse().filter(l => S.productos.has(l.pid) && (M.tipo === 'entrada' || stockOf(l.pid, M.inv) > 0)).slice(0, M.tipo === 'entrada' ? 2 : 14); // en entradas, solo los 2 más recientes
   if (!items.length) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = `<span class="lbl">${M.tipo === 'entrada' ? 'Le has comprado:' : 'Le has vendido:'}</span>` + items.map(l => `<button class="chip" type="button" data-mv="sug" data-pid="${esc(l.pid)}"><span class="mono">${esc(l.codigo)}</span> ${esc((S.productos.get(l.pid) || {}).nombre || l.descripcion)}</button>`).join('');
@@ -12908,7 +13059,7 @@ function onMovInput(e) {
   if (h === 'resp') lsSet('almacen:resp:' + M.tipo, t.value);
   if (h === 'total' || h === 'descValor' || h === 'descTipo') recalcTotals();
   if (h === 'moneda' || h === 'tc') { M.lineas.forEach((_, i) => recalcRow(i)); recalcTotals(); }
-  if (h === 'rfc') { const x = S.terceros.get(terceroId(M.tipo === 'entrada' ? 'proveedor' : 'cliente', t.value)); if (x && !M.nombre) setField('#h-nombre', 'nombre', x.nombre); }
+  if (h === 'rfc') { const x = buscaTercero(M.tipo === 'entrada' ? 'proveedor' : 'cliente', t.value, ''); if (x && !M.nombre) setField('#h-nombre', 'nombre', x.nombre); }
   if (h === 'rfc' || h === 'nombre') { loadPref(); renderSugeridos(); }
   if (h === 'pref') { t.value = t.value.toUpperCase().trim(); M.pref = t.value; M.lineas.forEach((_, i) => updateRow(i)); }
   if (h === 'uuid' && UUID_RE.test(t.value) && S.facturas.has(t.value) && t.value !== M.replaces) setStatus('Esta factura ya está registrada. No se puede capturar dos veces.', 'bad');
@@ -12997,7 +13148,7 @@ async function handleFile(file) {
   setField('#h-uuid', 'uuid', c.uuid);
   const rfc = isIn ? c.re : c.rr; if (rfc) setField('#h-rfc', 'rfc', rfc);
   const tt = parseFloat(c.tt); if (tt >= 0) setField('#h-total', 'total', String(tt));
-  const x = rfc && S.terceros.get(terceroId(isIn ? 'proveedor' : 'cliente', rfc));
+  const x = rfc && buscaTercero(isIn ? 'proveedor' : 'cliente', rfc, '');
   if (x && !M.nombre) setField('#h-nombre', 'nombre', x.nombre);
   loadPref(); renderSugeridos(); recalcTotals();
   const warn = checkDoc(c.uuid, c.re, c.rr);
@@ -13026,7 +13177,7 @@ async function loadXMLFile(file) {
   if (isIn) setField('#h-ff', 'fechaFactura', x.fecha); else setField('#h-fecha', 'fecha', x.fecha || M.fecha);
   const rfc = isIn ? x.re : x.rr, nom = isIn ? x.reNom : x.rrNom;
   setField('#h-rfc', 'rfc', rfc);
-  const known = S.terceros.get(terceroId(isIn ? 'proveedor' : 'cliente', rfc));
+  const known = buscaTercero(isIn ? 'proveedor' : 'cliente', rfc, '');
   setField('#h-nombre', 'nombre', known ? known.nombre : nom);
   setField('#h-total', 'total', isFinite(x.total) ? String(x.total) : '');
   M.xmlSub = isFinite(x.subtotal) ? r2(x.subtotal) : null;
@@ -13077,7 +13228,7 @@ function buildDoc() {
     if (S.facturas.has(id) && id !== M.replaces) return {error: `Ya existe la nota ${M.folio.trim()}.`};
   } else id = (M.replaces && S.facturas.has(M.replaces) && docModo(S.facturas.get(M.replaces)) === 'ajuste') ? M.replaces : 'AJ-' + rand();
   const tcDoc = parseFloat(M.tc);
-  if (M.moneda === 'USD' && !(tcDoc > 0)) return {error: 'Los precios están en dólares: falta el tipo de cambio.'};
+  if (!isIn && M.moneda === 'USD' && !(tcDoc > 0)) return {error: 'Los precios están en dólares: falta el tipo de cambio.'};
   const used = M.lineas.filter(L => L.codigo.trim() || L.cantidad !== '' || L.descripcion.trim());
   if (!used.length) return {error: 'Agrega al menos un producto.'};
   const lineas = [], newProds = new Map(), ubiCambios = new Map();
@@ -13113,8 +13264,8 @@ function buildDoc() {
       lote: isIn ? normLote(L.lote) : L.lote, caducidad: isIn ? (L.caducidad || '') : '', precio: L.precio === '' ? '' : parseFloat(L.precio),
       ubicacion: isIn ? (ubi || p.ubicacion || '') : (p.ubicacion || '')}, cj ? {cajas: parseFloat(L.cajas), ...(parseFloat(L.sueltas) > 0 ? {sueltas: parseFloat(L.sueltas)} : {}), pzsCaja: z, precioCaja: L.precioCaja === '' ? '' : parseFloat(L.precioCaja)} : {}, isIn && modo === 'xml' && descMonto() > 0 && L.descPct !== '' ? {descPct: Number(L.descPct)} : {}));
   }
-  const tipoT = isIn ? 'proveedor' : 'cliente', nombre = (modo === 'ajuste' && !isIn) ? '' : M.nombre.trim(), rfc = conFactura ? (M.rfc || '').trim().toUpperCase() : '';
-  const tid = (nombre || rfc) ? (conFactura && rfc ? terceroId(tipoT, rfc) : currentTerceroId() || terceroId(tipoT, nombre)) : '';
+  const tipoT = isIn ? 'proveedor' : 'cliente', nombre = (modo === 'ajuste' && !isIn) ? '' : M.nombre.trim(), rfc = conFactura ? rfcLimpio(M.rfc) : '';
+  const tid = (nombre || rfc) ? currentTerceroId() : '';
   const tot = parseFloat(M.total);
   const doc = {tipo: M.tipo, modo, uuid: conFactura ? M.uuid : '', folio: (modo === 'ajuste' && !isIn) ? '' : M.folio.trim(), fecha: M.fecha,
     fechaFactura: conFactura ? (isIn ? (M.fechaFactura || '') : M.fecha) : '', motivo: modo === 'ajuste' ? M.motivo : '',
@@ -13173,9 +13324,10 @@ async function saveMov() {
     }
     if (r.tid) {
       const prev = S.terceros.get(r.tid);
+      if (prev && nomClave(prev.nombre) === nomClave(r.nombre)) r.nombre = prev.nombre; // mismo nombre escrito distinto: se conserva el registrado
       const pref = r.tipoT === 'proveedor' ? String(m0.pref || '').trim().toUpperCase() : ((prev && prev.prefijo) || '');
       if (!prev || (r.nombre && prev.nombre !== r.nombre) || (r.tipoT === 'proveedor' && (prev.prefijo || '') !== pref))
-        await DB.collection('terceros').doc(r.tid).set({tipo: r.tipoT, rfc: r.rfc || (prev && prev.rfc) || '', nombre: r.nombre || (prev && prev.nombre) || r.rfc, prefijo: pref});
+        await DB.collection('terceros').doc(r.tid).set({tipo: r.tipoT, rfc: (prev && prev.rfc) || r.rfc || '', nombre: r.nombre || (prev && prev.nombre) || r.rfc, prefijo: pref});
     }
     if (m0.replaces && S.facturas.has(m0.replaces)) {
       const orig = S.facturas.get(m0.replaces), copy = Object.assign({}, orig); delete copy.id;
@@ -13207,7 +13359,7 @@ document.addEventListener('click', e => {
   if (sm) { e.preventDefault(); const d = sm.parentNode; menuMas(d, !d.open || d._cierra); }
   document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.more-menu .btn')) menuMas(d, false); });
   const tab = e.target.closest('[data-tab]'); if (tab) return go(tab.dataset.tab);
-  const tt = e.target.closest('[data-tt]'); if (tt) { S.ui.tt = tt.dataset.tt; renderShell(); refreshTerc(); return; }
+  const tt = e.target.closest('[data-tt]'); if (tt) { S.ui.tt = tt.dataset.tt; S.ui.tq = ''; renderShell(); refreshTerc(); return; }
   const ver = e.target.closest('[data-ver]'); if (ver) { setVer(ver.dataset.ver); return; }
   const t = e.target.closest('[data-act]');
   if (t) {
@@ -13224,6 +13376,7 @@ document.addEventListener('click', e => {
     else if (a === 'edit-terc') openTerc(t.dataset.id);
     else if (a === 'ver-terc') openTercProds(t.dataset.id);
     else if (a === 'tc') openTC();
+    else if (a === 'limpiar-filtros') limpiaFiltros(t.dataset.k);
     else if (a === 'pagina') irPagina(t.dataset.k, +t.dataset.pag);
     else if (a === 'lista-stock') openListaStock(t.dataset.lista);
     else if (a === 'copy-stock') copyText(stockTSV(), 'Existencias copiadas. Pégalas en Excel.');
@@ -13231,7 +13384,7 @@ document.addEventListener('click', e => {
       if (!code) return;
       const p = findProducto(code);
       if (!p) { toast(`El código ${code} no está en el catálogo.`); return; }
-      S.ui.q = p.codigo; S.ui.pag.stock = 1; S.ui.open.add(p.id); const q = $('#q'); if (q) q.value = p.codigo; refreshStock();
+      S.ui.q = p.codigo; S.ui.pag.stock = 1; S.ui.open.add(p.id); const q = $('#q'); if (q) { q.value = p.codigo; moverBuscador(q.closest('.buscar'), true); } refreshStock();
     });
     else if (a === 'copy-entrada') copyText(entradasTSV(), 'Entradas copiadas con el formato de tu Excel.');
     else if (a === 'copy-salida') copyText(salidasTSV(), 'Salidas copiadas con el formato de tu Excel.');
@@ -13241,11 +13394,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.closest && t.closest('.filtros-menu') && t.dataset.f) { leeFiltros(t.closest('.filtros').dataset.fk); return; }
   if (t.id === 'q') { S.ui.q = t.value; S.ui.pag.stock = 1; refreshStock(); }
   else if (t.id === 'mq') { S.ui.mq[S.tab === 'entradas' ? 'entrada' : 'salida'] = t.value; refreshMov(S.tab === 'entradas' ? 'entrada' : 'salida'); }
+  else if (t.id === 'tq') { S.ui.tq = t.value; refreshTerc(); }
   else if (t.id === 'pq') { S.ui.pq = t.value; S.ui.pag.prod = 1; refreshProd(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('.filtros-menu') && e.target.dataset.f) { leeFiltros(e.target.closest('.filtros').dataset.fk); return; }
   if (e.target.matches && e.target.matches('[data-porpag]')) { // misma cantidad en las dos pantallas; sigue a la vista el primer producto que se veía
     const k = e.target.closest('#stock-body') ? 'stock' : 'prod', viejo = S.ui.porPag; S.ui.porPag = Number(e.target.value); lsSet('almacen:porPag', String(S.ui.porPag));
     irPagina(k, Math.floor((S.ui.pag[k] - 1) * viejo / S.ui.porPag) + 1); return;
@@ -13258,11 +13414,11 @@ document.addEventListener('change', e => {
 /* ============================ datos en vivo ============================ */
 function fillLists() {
   $('#dl-prod').innerHTML = sortedProducts().map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)}</option>` + (p.alias || []).map(a => `<option value="${esc(a)}">${esc(p.nombre)}</option>`).join('')).join('');
-  const t = tipo => [...S.terceros.values()].filter(x => x.tipo === tipo).map(x => `<option value="${esc(x.nombre)}"></option>`).join('');
+  const t = tipo => tercerosUnicos(tipo).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(x => `<option value="${esc(x.nombre)}"></option>`).join('');
   $('#dl-prov').innerHTML = t('proveedor'); $('#dl-cli').innerHTML = t('cliente');
 }
 function onData() {
-  computeInv(); fillLists(); renderNav(); refresh();
+  agruparTerceros(); computeInv(); fillLists(); renderNav(); refresh();
   if (M) { M.inv = invForM(); if (M.tipo === 'salida') M.lineas.forEach((_, i) => updateRow(i)); }
 }
 function markLoaded(n, snap) {
