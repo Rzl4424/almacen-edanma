@@ -326,6 +326,7 @@ tr.open .chev{transform:rotate(90deg)}
 /* escáner */
 .code-wrap{display:flex;align-items:center;gap:4px}
 .code-wrap input{flex:1;min-width:0}
+@media (min-width:761px){.lines .code-wrap input{min-width:20ch;padding-left:6px;padding-right:4px}.lines input[data-f="descripcion"]{min-width:150px}.lines .scan-btn{padding:5px 2px}}
 .scan-btn{color:var(--accent);padding:5px 6px;flex:none}
 .btn.scan-q{display:inline-flex;align-items:center;gap:6px}
 .btn.scan-q svg{color:var(--accent)}
@@ -11259,7 +11260,7 @@ new MutationObserver(() => { if (!stackRaf) stackRaf = requestAnimationFrame(() 
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============================ actualizaciones automáticas ============================ */
-const APP_VERSION = '2026.12.28-2005';
+const APP_VERSION = '2026.12.29-2332';
 const ES_NATIVA = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ONLINE_APP = location.protocol === 'https:' && !ES_NATIVA;
 if (ONLINE_APP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -12699,7 +12700,7 @@ function openMov(tipo, modo, from) {
        motivo: MOTIVOS[tipo][0], resp: lsGet('almacen:resp:' + tipo), pref: '', lineas: [newLine()], imgUrl: null, subtotal: 0, xmlSub: null, autoFolio: '', descTipo: 'pct', descValor: '',
        area: from ? from.area || '' : '', solicitante: from ? from.solicitante || '' : '', destino: from ? from.destino || '' : '',
        motivoSalida: from ? from.motivoSalida || '' : '', pedido: from ? from.pedido || '' : '', obs: from ? from.observaciones || '' : '',
-       moneda: from ? curOf(from) : 'MXN', tc: from && Number(from.tc) > 0 ? String(from.tc) : (tcHoy() && !(from && from.tipo === 'entrada') ? String(tcHoy()) : '')};
+       moneda: from ? curOf(from) : 'MXN', tc: from && Number(from.tc) > 0 ? String(from.tc) : (!isIn && tcHoy() ? String(tcHoy()) : '')};
   if (from) {
     if (from.descuento && from.descuento.valor > 0) Object.assign(M, {descTipo: from.descuento.tipo === 'monto' ? 'monto' : 'pct', descValor: String(from.descuento.valor)});
     Object.assign(M, {uuid: from.uuid || '', folio: from.folio || '', fecha: from.fecha || todayISO(), fechaFactura: from.fechaFactura || '', rfc: from.terceroRfc || '', nombre: from.terceroNombre || '',
@@ -12744,7 +12745,7 @@ function movHTML() {
           ${withModes('foto xml', `<label for="h-total">Total de la factura</label><input id="h-total" type="number" step="0.01" min="0" inputmode="decimal" data-h="total" value="${esc(M.total)}" placeholder="0.00">`)}
           ${withModes('foto', `<label for="h-iva">IVA</label><select id="h-iva" data-h="iva"><option value="16">16% en todo</option><option value="0">Sin IVA</option><option value="none">No revisar total</option></select>`)}
           ${withModes('foto xml nota ajuste', `<label for="h-mon">Moneda de los precios</label><select id="h-mon" data-h="moneda"><option value="MXN" ${M.moneda === 'MXN' ? 'selected' : ''}>MXN (pesos)</option><option value="USD" ${M.moneda === 'USD' ? 'selected' : ''}>USD (dólares)</option></select>`)}
-          ${withModes('foto xml nota ajuste', `<label for="h-tc">Tipo de cambio (pesos por USD)${isIn ? ' (opcional)' : ''}</label><input id="h-tc" type="number" step="0.0001" min="0" inputmode="decimal" data-h="tc" value="${esc(M.tc)}" placeholder="Ej. 18.25">`)}
+          ${withModes('foto xml nota ajuste', `<label for="h-tc">Tipo de cambio (pesos por USD)${isIn ? ' (opcional)' : ''}</label><input id="h-tc" type="number" step="0.0001" min="0" inputmode="decimal" data-h="tc" value="${esc(M.tc)}" placeholder="Ej. 18.95">`)}
           ${withModes('foto xml nota ajuste', `<label for="h-resp">${isIn ? 'Recibió' : 'Vendió / entregó'}</label><input id="h-resp" data-h="resp" value="${esc(M.resp)}" autocomplete="off">`)}
           ${isIn ? withModes('foto', `<label for="h-desc">Descuento (opcional)</label><div class="descrow"><select data-h="descTipo" aria-label="Tipo de descuento"><option value="pct" ${M.descTipo === 'pct' ? 'selected' : ''}>%</option><option value="monto" ${M.descTipo === 'monto' ? 'selected' : ''}>$</option></select><input id="h-desc" type="number" step="0.01" min="0" inputmode="decimal" data-h="descValor" value="${esc(M.descValor)}" placeholder="Ej. 30 o 4000"></div><span class="note">Se resta antes del IVA <b id="desc-res"></b></span>`).replace('class="field"', 'class="field span2"') : ''}
           ${isIn ? '' : (() => {
